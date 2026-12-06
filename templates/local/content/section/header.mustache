@@ -52,6 +52,7 @@
     {{^sitehome}}
         {{^displayonesection}}
             <div class="d-flex align-items-center position-relative">
+                {{^nocollapse}}
                 <a role="button"
                     data-bs-toggle="collapse"
                     data-for="sectiontoggler"
@@ -72,6 +73,7 @@
                     <span class="visually-hidden">{{#str}} expand, core {{/str}}</span>
                 </span>
                 </a>
+                {{/nocollapse}}
                 <h{{headinglevel}} class="h4 sectionname course-content-item d-flex align-self-stretch align-items-center mb-0"
                     id="sectionid-{{id}}-title" data-for="section_title" data-id="{{id}}" data-number="{{num}}">
                     {{{title}}}

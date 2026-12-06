@@ -179,7 +179,11 @@ class content extends content_base
         $sectioninfo = $modinfo->get_section_info($this->selected_section);
         $sectionclass = $this->format->get_output_classname('content\\section');
         $sectionoutput = new $sectionclass($this->format, $sectioninfo);
-        return $sectionoutput->export_for_template($output);
+        $data = $sectionoutput->export_for_template($output);
+        // The section below the buttons is the one selected with them: it is always shown, so it cannot be collapsed.
+        $data->nocollapse = true;
+        $data->collapsemenu = false;
+        return $data;
     }
 
     /**
@@ -200,7 +204,11 @@ class content extends content_base
         $sectioninfo = $modinfo->get_section_info(0);
         $sectionclass = $this->format->get_output_classname('content\\section');
         $sectionoutput = new $sectionclass($this->format, $sectioninfo);
-        return $sectionoutput->export_for_template($output);
+        $data = $sectionoutput->export_for_template($output);
+        // Only this section can be collapsed, so "Collapse all" would do the same as its own toggle. Besides, it would
+        // also collapse, in the course state, the section below the buttons, which has no toggle.
+        $data->collapsemenu = false;
+        return $data;
     }
 
     /**
