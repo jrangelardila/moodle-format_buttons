@@ -1,5 +1,5 @@
 {{!
-    This file is part of Moodle - http://moodle.org/
+    This file is part of Moodle - https://moodle.org/
 
     Moodle is free software: you can redistribute it and/or modify
     it under the terms of the GNU General Public License as published by
@@ -12,10 +12,10 @@
     GNU General Public License for more details.
 
     You should have received a copy of the GNU General Public License
-    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
 }}
 {{!
-    @template core_courseformat/local/content
+    @template format_buttons/local/content
 
     Displays the complete course format.
 
@@ -112,6 +112,13 @@
             }
         ],
         "format": "topics",
+        "form_btn": "rounded",
+        "all_sections": [
+            {"body": true, "url": "#", "namesection": "1", "sectionname": "Unit 1", "selected": true, "bg": "#0f6cbf", "fg": "#ffffff",
+             "text_section": "Group A"},
+            {"body": true, "url": "#", "namesection": "2", "sectionname": "Unit 2", "bg": "#e9ecef", "fg": "#1d2125"},
+            {"body": true, "url": "#", "namesection": "3", "sectionname": "Unit 3", "ishidden": true}
+        ],
         "title": "Course title example",
             "hasnavigation": true,
             "sectionnavigation": {
@@ -179,32 +186,30 @@
             {{/ format_buttons/local/content/section }}
         {{/initialsection}}
         {{!btms}}
-        {{#all_sections}}
-            {{#body}}
-                <b class="text-black">{{{text_section}}}</b>
-                {{#selected}}
-                    <a href="{{{url}}}" class="btn btn-primary font-weight-bold {{disabled}} border-0"
-                       style="display: inline-flex; align-items: center; justify-content: center; min-width: 50px;
-                               min-height: 50px; border-radius: {{{form_btn}}}; background-color: {{bgcolor_selected}}; margin: 5px;
-                               font-size: 1.5em; text-decoration: none; color: {{fontcolor_selected}};">
-                        {{namesection}}
-                    </a>
-                {{/selected}}
-                {{^selected}}
-                    <a href="{{{url}}}" class="btn btn-primary font-weight-bold {{disabled}} border-0"
-                       style="display: inline-flex; align-items: center; justify-content: center; min-width: 50px;
-                               min-height: 50px; border-radius: {{{form_btn}}}; background-color: {{bgcolor}}; margin: 5px;
-                               font-size: 1.5em; text-decoration: none; color: {{colorfont}};">
-                        {{namesection}}
-                    </a>
-                {{/selected}}
-            {{/body}}
-        {{/all_sections}}
-        {{#image_init_sectios}}
-            <img src="{{{image_init_sectios}}}" class="w-100 m-5 border-radius"/>
-        {{/image_init_sectios}}
-        {{#section}}
-        {{/section}}
+        <li class="format-buttons-navitem" data-region="format-buttons-nav">
+            <nav class="format-buttons-nav format-buttons-{{form_btn}}" aria-label="{{#str}} sections {{/str}}">
+                {{#all_sections}}
+                    {{#body}}
+                        {{#text_section}}
+                            <div class="format-buttons-grouptitle fw-bold">{{{text_section}}}</div>
+                        {{/text_section}}
+                        <a href="{{{url}}}"
+                           class="format-buttons-btn btn fw-bold{{#selected}} is-selected{{/selected}}{{#ishidden}} is-hidden{{/ishidden}}{{#disabled}} disabled{{/disabled}}"
+                           title="{{sectionname}}{{#ishidden}} ({{#str}} hiddenfromstudents {{/str}}){{/ishidden}}"
+                           {{#selected}}aria-current="true"{{/selected}}
+                           {{#disabled}}aria-disabled="true" tabindex="-1"{{/disabled}}
+                           style="{{#bg}}--format-buttons-bg: {{bg}};{{/bg}}{{#fg}} --format-buttons-color: {{fg}};{{/fg}}">
+                            <span aria-hidden="true">{{namesection}}</span>
+                            <span class="visually-hidden">{{sectionname}}{{#ishidden}} ({{#str}} hiddenfromstudents {{/str}}){{/ishidden}}</span>
+                            {{#ishidden}}<i class="fa fa-eye-slash format-buttons-hiddenicon" aria-hidden="true"></i>{{/ishidden}}
+                        </a>
+                    {{/body}}
+                {{/all_sections}}
+            </nav>
+            {{#image_init_sectios}}
+                <img src="{{{image_init_sectios}}}" class="format-buttons-image img-fluid w-100 rounded my-3" alt="">
+            {{/image_init_sectios}}
+        </li>
         {{! end btms}}
         {{#sections}}
             {{$ format_buttons/local/content/section }}

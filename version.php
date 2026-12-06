@@ -15,7 +15,7 @@
 // along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
 
 /**
- * Plugin version and other meta-data are defined here.
+ * Version information of the Buttons course format.
  *
  * @package     format_buttons
  * @copyright   2023 Jhon Rangel <jrangelardila@gmail.com>
@@ -26,6 +26,7 @@ defined('MOODLE_INTERNAL') || die();
 
 $plugin->component = 'format_buttons';
 $plugin->release = '5.x';
-$plugin->version = 2026060200;
-$plugin->requires = 2025041400.00;
+$plugin->version = 2026120500;
+$plugin->requires = 2025041400.00; // Moodle 5.0 or later (Bootstrap 5).
+$plugin->supported = [500, 503]; // Moodle 5.0 to 5.3: the templates and styles use Bootstrap 5.
 $plugin->maturity = MATURITY_STABLE;

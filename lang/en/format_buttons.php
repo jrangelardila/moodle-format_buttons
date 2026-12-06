@@ -15,7 +15,7 @@
 // along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
 
 /**
- * Plugin strings are defined here.
+ * English strings of the Buttons course format.
  *
  * @package     format_buttons
  * @category    string

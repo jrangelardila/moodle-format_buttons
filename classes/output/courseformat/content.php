@@ -1,5 +1,5 @@
 <?php
-// This file is part of Moodle - http://moodle.org/
+// This file is part of Moodle - https://moodle.org/
 //
 // Moodle is free software: you can redistribute it and/or modify
 // it under the terms of the GNU General Public License as published by
@@ -12,20 +12,17 @@
 // GNU General Public License for more details.
 //
 // You should have received a copy of the GNU General Public License
-// along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+// along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
 
 /**
- * Code to be executed after the plugin's database scheme has been installed is defined here.
+ * Course content of the Buttons format: the section buttons and the selected section.
  *
  * @package     format_buttons
- * @category    upgrade
  * @copyright   2023 Jhon Rangel <jrangelardila@gmail.com>
  * @license     https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
 namespace format_buttons\output\courseformat;
-
-defined('MOODLE_INTERNAL') || die();
 
 use cache;
 use context_course;
@@ -36,7 +33,12 @@ use moodle_url;
 use stdClass;
 use TypeError;
 
-
+/**
+ * Course content of the Buttons format.
+ *
+ * Exports the sections as buttons, grouped and coloured as set in the course settings, and the
+ * selected section below them.
+ */
 class content extends content_base
 {
     /**
@@ -54,6 +56,9 @@ class content extends content_base
     private $selected_section;
 
     /**
+     * Loads the sections of the course and the section to display.
+     *
+     * @param course_format $format Course format instance.
      * @throws moodle_exception
      * @throws \coding_exception
      * @throws \dml_exception
@@ -70,10 +75,9 @@ class content extends content_base
 
         //rounded btns
         $this->form_btn = match ($format->get_course()->selectform) {
-            'rounded' => "50%",
-            default => "0%",
+            'rounded' => 'rounded',
+            default => 'square',
         };
-
 
         global $DB;
 
@@ -133,10 +137,7 @@ class content extends content_base
             'format' => $format->get_format(),
             'sectionreturn' => null,
             'all_sections' => $this->array_sections,
-            'bgcolor' => $this->format->get_course()->bgcolor,
-            'colorfont' => $this->format->get_course()->colorfont,
-            'bgcolor_selected' => $this->format->get_course()->bgcolor_selected,
-            'fontcolor_selected' => $this->format->get_course()->fontcolor_selected,
+            // Shape of the buttons (rounded or square); the colours are validated per button in set_array_sections().
             'form_btn' => $this->form_btn,
             'singlesection' => null,
         ];
@@ -247,11 +248,16 @@ class content extends content_base
             $url->set_anchor("section-$section->section");
             $info->url = $url->out();
             $info->namesection = $section->section;
-            //Filter capacibility, and fixed the disabled sections for the teacher
+            // Full name of the section, for the accessible label and the tooltip of the button.
+            $info->sectionname = $format->get_section_name($section->section);
+            // Hidden sections: teachers see them marked as hidden, students see them disabled.
             $isteacher = is_siteadmin() || has_capability('moodle/course:update', context_course::instance($course->id));
             if ($section->visible == 0) {
-                $info->cssclass = "font-italic";
-                $info->disabled = !$isteacher ? "disabled" : "bg-secondary font-italic";
+                if ($isteacher) {
+                    $info->ishidden = true;
+                } else {
+                    $info->disabled = true;
+                }
             }
 
             $array_sections[] = $info;
@@ -274,7 +280,34 @@ class content extends content_base
 
         $array_sections = $this->agruping_sections($array_sections, $course);
 
+        foreach ($array_sections as $info) {
+            if (!empty($info->selected)) {
+                $info->bg = self::css_colour($course->bgcolor_selected ?? '');
+                $info->fg = self::css_colour($course->fontcolor_selected ?? '');
+            } else {
+                $info->bg = self::css_colour($info->groupbg ?? '') ?: self::css_colour($course->bgcolor ?? '');
+                $info->fg = self::css_colour($course->colorfont ?? '');
+            }
+        }
+
         $this->array_sections = $array_sections;
+    }
+
+    /**
+     * A colour set in the course or plugin settings, if it is a valid CSS colour.
+     *
+     * The values are typed by teachers and go into a style attribute, so anything that is not a plain colour
+     * (hex, name, rgb()/hsl()) is ignored and the button keeps the default colour of the stylesheet.
+     *
+     * @param string $value Colour typed in the settings.
+     * @return string The colour, or an empty string.
+     */
+    private static function css_colour(string $value): string {
+        $value = trim($value);
+        if (preg_match('/^(#[0-9a-f]{3,8}|[a-z]{3,30}|(rgb|rgba|hsl|hsla)\([0-9.,%\s\/a-z]+\))$/i', $value)) {
+            return $value;
+        }
+        return '';
     }
 
     /**
@@ -386,10 +419,13 @@ class content extends content_base
                     $count++;
                     if ($total_count_group >= $count) continue;
                     $count_first_btn_section++;
-                    $section->bgcolor = $atribute_section->color != "" ? $atribute_section->color : $section->bgcolor;
+                    if ($atribute_section->color != "") {
+                        $section->groupbg = $atribute_section->color;
+                    }
                     $section->namesection = $num_sections == 1 ? "..." : $this->get_namesection_for_btn($count - $total_count_group, $course);
                     if ($atribute_section->title != "" && $count_first_btn_section == 1) {
-                        $section->text_section = $atribute_section->title;
+                        $context = \context_course::instance($course->id);
+                        $section->text_section = format_string($atribute_section->title, true, ['context' => $context]);
                     }
                 }
                 $total_count_group += $num_sections;
@@ -470,8 +506,9 @@ class content extends content_base
      */
     public function get_namesection_for_btn($count, $course)
     {
+        $letters = '';
         switch ($course->selectoption) {
-            case "number";
+            case "number":
                 //If number its default
                 break;
             case 'leter_lowercase':
@@ -488,7 +525,6 @@ class content extends content_base
                     $letters = chr(($count % 26) + ord('A')) . $letters;
                     $count = intval($count / 26) - 1;
                 } while ($count >= 0);
-
 
                 $count = $letters;
                 break;
@@ -531,7 +567,6 @@ class content extends content_base
         $file = $fs->get_file($fileinfo->contextid, $fileinfo->component, $fileinfo->filearea,
             $fileinfo->itemid, $fileinfo->filepath, $fileinfo->filename);
 
-
         if ($file) {
             $image_content = $file->get_content();
 
@@ -571,6 +606,5 @@ class content extends content_base
         $cache = cache::make('format_buttons', 'user_last_section');
         return $cache->get($USER->id . '_' . $this->format->get_course()->id);
     }
-
 
 }

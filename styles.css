@@ -1,0 +1,130 @@
+/**
+ * This file is part of Moodle - https://moodle.org/
+ *
+ * Moodle is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * Moodle is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+ */
+
+/**
+ * Styles of the Buttons course format: the section buttons above the selected section.
+ *
+ * The colours of each button come from the course settings as the custom properties --format-buttons-bg and
+ * --format-buttons-color (set in the style attribute of the button). Plugin styles are loaded before the theme, so
+ * the rules use two classes to win over the theme's .btn rules.
+ *
+ * @package     format_buttons
+ * @copyright   2026 Jhon Rangel <jrangelardila@gmail.com>
+ * @license     https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
+
+.format-buttons-navitem {
+    list-style: none;
+}
+
+.format-buttons-nav {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.625rem;
+    margin: 1rem 0;
+}
+
+/* Title of a group of sections: starts a new row of buttons. */
+.format-buttons-nav .format-buttons-grouptitle {
+    flex-basis: 100%;
+    margin-top: 0.5rem;
+    color: var(--bs-body-color);
+}
+
+.format-buttons-nav .format-buttons-btn {
+    --format-buttons-bg: var(--bs-primary);
+    --format-buttons-color: #fff;
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 3.125rem;
+    min-height: 3.125rem;
+    padding: 0.25rem 0.75rem;
+    font-size: 1.5rem;
+    line-height: 1;
+    color: var(--format-buttons-color);
+    background-color: var(--format-buttons-bg);
+    border: 2px solid transparent;
+    text-decoration: none;
+    transition: transform 0.15s ease-in-out, box-shadow 0.15s ease-in-out, filter 0.15s ease-in-out;
+}
+
+.format-buttons-rounded .format-buttons-btn {
+    border-radius: 50rem;
+}
+
+.format-buttons-square .format-buttons-btn {
+    border-radius: 0;
+}
+
+.format-buttons-nav .format-buttons-btn:hover,
+.format-buttons-nav .format-buttons-btn:focus-visible {
+    color: var(--format-buttons-color);
+    background-color: var(--format-buttons-bg);
+    filter: brightness(0.92);
+    transform: translateY(-2px);
+    box-shadow: 0 0.25rem 0.5rem rgba(0, 0, 0, 0.15);
+}
+
+.format-buttons-nav .format-buttons-btn:focus-visible {
+    outline: 3px solid var(--bs-focus-ring-color, rgba(15, 108, 191, 0.5));
+    outline-offset: 2px;
+}
+
+.format-buttons-nav .format-buttons-btn.is-selected {
+    box-shadow: 0 0.25rem 0.75rem rgba(0, 0, 0, 0.2);
+}
+
+/* Hidden section, seen by teachers. */
+.format-buttons-nav .format-buttons-btn.is-hidden {
+    opacity: 0.75;
+    font-style: italic;
+    border-style: dashed;
+    border-color: currentColor;
+}
+
+.format-buttons-nav .format-buttons-hiddenicon {
+    position: absolute;
+    top: -0.35rem;
+    right: -0.35rem;
+    padding: 0.2rem;
+    font-size: 0.65rem;
+    color: var(--bs-body-color);
+    background-color: var(--bs-body-bg);
+    border: 1px solid var(--bs-border-color);
+    border-radius: 50%;
+}
+
+/* Hidden section, seen by students. */
+.format-buttons-nav .format-buttons-btn.disabled {
+    color: var(--format-buttons-color);
+    background-color: var(--format-buttons-bg);
+    opacity: 0.45;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .format-buttons-nav .format-buttons-btn {
+        transition: none;
+    }
+
+    .format-buttons-nav .format-buttons-btn:hover,
+    .format-buttons-nav .format-buttons-btn:focus-visible {
+        transform: none;
+    }
+}
