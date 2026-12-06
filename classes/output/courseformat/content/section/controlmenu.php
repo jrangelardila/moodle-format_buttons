@@ -23,7 +23,7 @@
  * @license     https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
-namespace format_buttons\classes\output\courseformat\content\section;
+namespace format_buttons\output\courseformat\content\section;
 
 defined('MOODLE_INTERNAL') || die();
 
