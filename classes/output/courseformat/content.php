@@ -25,13 +25,13 @@
 namespace format_buttons\output\courseformat;
 
 use cache;
-use context_course;
 use core\exception\moodle_exception;
 use core_courseformat\base as course_format;
 use core_courseformat\output\local\content as content_base;
+use format_buttons\local\colours;
+use format_buttons\local\icons;
 use moodle_url;
 use stdClass;
-use TypeError;
 
 /**
  * Course content of the Buttons format.
@@ -51,9 +51,15 @@ class content extends content_base
      */
     private $form_btn;
     /**
-     * @var int
+     * @var int|null Number of the section displayed below the buttons (null when the user can open none).
      */
     private $selected_section;
+
+    /**
+     * @var int|null Number of the section whose button is selected and whose neighbours are linked: the selected
+     * section, or the parent section when a subsection is displayed.
+     */
+    private $button_section;
 
     /**
      * Loads the sections of the course and the section to display.
@@ -65,8 +71,6 @@ class content extends content_base
      */
     public function __construct(course_format $format)
     {
-        global $DB;
-
         parent::__construct($format);
 
         $this->sectionclass = 'format_buttons\\output\\courseformat\\content\\section';
@@ -79,30 +83,67 @@ class content extends content_base
             default => 'square',
         };
 
-        global $DB;
-
-        $verified_exist = false;
-        $section = $this->get_last_section_access();
-        if ($section) {
-            $verified_exist = $DB->get_record('course_sections', ['section' => $section,
-                'course' => $this->format->get_course()->id, 'component' => null]);
-        }
-        if ($this->format->get_sectionid() != null) {
-            $this->selected_section = $this->format->get_sectionnum();
-        } else {
-            if ($verified_exist) {
-                $this->selected_section = $section;
-            }
-        }
-        if ($this->selected_section == null) {
-            if ($this->format->get_course()->section_zero_ubication) {
-                $this->selected_section = 0;
-            } else {
-                $this->selected_section = 1;
+        $this->selected_section = $this->find_selected_section();
+        $this->button_section = $this->selected_section;
+        if ($this->selected_section !== null) {
+            $selected = $this->format->get_modinfo()->get_section_info($this->selected_section);
+            $parent = $selected->is_delegated() ? $selected->get_component_instance()?->get_parent_section() : null;
+            if ($parent) {
+                $this->button_section = (int) $parent->sectionnum;
             }
         }
         $this->set_array_sections();
+    }
 
+    /**
+     * Whether a section has a button: delegated sections (subsections) have none, and section 0 has one only when
+     * the course settings place it among the buttons.
+     *
+     * @param \section_info $section
+     * @return bool
+     */
+    private function has_button(\section_info $section): bool
+    {
+        if ($section->is_delegated()) {
+            return false;
+        }
+        return $section->sectionnum != 0 || !empty($this->format->get_course()->section_zero_ubication);
+    }
+
+    /**
+     * Number of the section to display below the buttons.
+     *
+     * The section of the page (course/section.php), else the last section the user opened in the course while they
+     * can still open it, else the first section the user can open.
+     *
+     * @return int|null Null when the user cannot open any section with a button.
+     */
+    private function find_selected_section(): ?int
+    {
+        $modinfo = $this->format->get_modinfo();
+
+        // The section of the page; section 0 is already displayed above the buttons unless it has a button.
+        if ($this->format->get_sectionid() !== null) {
+            $pagesection = $modinfo->get_section_info_by_id($this->format->get_sectionid());
+            if ($pagesection && ($pagesection->is_delegated() || $this->has_button($pagesection))) {
+                return $pagesection->sectionnum;
+            }
+        }
+
+        $lastid = $this->get_last_section_access();
+        if ($lastid) {
+            $last = $modinfo->get_section_info_by_id($lastid);
+            if ($last && $last->uservisible && $this->has_button($last)) {
+                return $last->sectionnum;
+            }
+        }
+
+        foreach ($modinfo->get_section_info_all() as $section) {
+            if ($section->uservisible && $this->has_button($section)) {
+                return $section->sectionnum;
+            }
+        }
+        return null;
     }
 
     /**
@@ -126,21 +167,58 @@ class content extends content_base
     public function export_for_template(\renderer_base $output)
     {
         $format = $this->format;
+        $modinfo = $format->get_modinfo();
+        // The displayed section is rendered as in the course page (with its collapse toggle and its full menu), not
+        // as the single section page of core.
         $format->set_sectionnum(null);
 
-        $this->save_last_section_access($this->selected_section);
+        if ($this->selected_section !== null) {
+            $this->save_last_section_access($modinfo->get_section_info($this->selected_section)->id);
+        }
+        $exportsection = $this->get_export_section($output);
+        $course = $format->get_course();
+        $animation = in_array($course->btn_animation ?? 'none', ['subtle', 'lively']) ? $course->btn_animation : '';
+        $labelmode = in_array($course->btn_labelmode ?? '', ['number_name', 'name']) ? $course->btn_labelmode : 'number';
 
         $data = (object)[
             'title' => $format->page_title(), // This method should be in the course_format class.
             'initialsection' => $this->get_initialsection($output),
-            'sections' => [$this->get_export_section($output)],
+            'sections' => $exportsection ? [$exportsection] : [],
             'format' => $format->get_format(),
-            'sectionreturn' => null,
             'all_sections' => $this->array_sections,
             // Shape of the buttons (rounded or square); the colours are validated per button in set_array_sections().
             'form_btn' => $this->form_btn,
+            // Id of the displayed section, so the page can follow it when the sections change (amd local/content).
+            'selectedsectionid' => $this->selected_section !== null ? $modinfo->get_section_info($this->selected_section)->id : 0,
+            'canviewhidden' => has_capability('moodle/course:viewhiddensections', $format->get_context()),
             'singlesection' => null,
+            'labelmode' => $labelmode,
+            'tooltips' => $labelmode !== 'name',
+            'labelcaption' => $labelmode === 'number_name',
+            'labelname' => $labelmode === 'name',
+            'animation' => $animation,
+            'courseid' => $course->id,
         ];
+        // Cross-fade between the pages of the course: only on this format's pages, as it applies to the whole document.
+        if ($animation) {
+            $data->transitionscss = (new moodle_url('/course/format/buttons/css/transitions.css',
+                ['v' => filemtime(__DIR__ . '/../../../css/transitions.css')]))->out(false);
+        }
+        // The bundled Bootstrap Icons stylesheet, only if a button uses it.
+        foreach ($this->array_sections as $info) {
+            if (!empty($info->body) && !empty($info->iconbi)) {
+                $data->bootstrapcss = icons::bootstrap_css_url()->out(false);
+                break;
+            }
+        }
+        if ($format->can_customise()) {
+            $data->cancustomise = true;
+            $data->customiseinline = $format->show_editor();
+            $data->autocustomise = optional_param('fbcustomise', 0, PARAM_BOOL);
+        }
+        if (!empty($course->btn_sectionheader) && $this->button_section !== null) {
+            $data->sectionheader = $this->export_section_header();
+        }
 
         if ($this->hasaddsection) {
             $addsection = new $this->addsectionclass($format);
@@ -154,13 +232,27 @@ class content extends content_base
         //If there is a img to init sections, return data
         $file_setting = get_config('format_buttons', 'image_sections');
         if ($file_setting != "") {
-            $data->image_init_sectios = $this->get_content_file('format_buttons_file', get_config('format_buttons', 'image_sections'));
+            $data->image_init_sectios = $this->get_content_file('format_buttons_file', $file_setting);
         }
-        //navigation
-        $sectionnavigation = new $this->sectionnavigationclass($format, $this->selected_section);
-        $data->sectionnavigation = $sectionnavigation->export_for_template($output);
-        $sectionselector = new $this->sectionselectorclass($format, $sectionnavigation);
-        $data->sectionselector = $sectionselector->export_for_template($output);
+        // Previous and next sections and the section selector, around the section of the selected button.
+        if ($this->button_section !== null) {
+            $sectionnavigation = new $this->sectionnavigationclass($format, $this->button_section);
+            $data->sectionnavigation = $sectionnavigation->export_for_template($output);
+            $sectionselector = new $this->sectionselectorclass($format, $sectionnavigation);
+            $data->sectionselector = $sectionselector->export_for_template($output);
+            if (!empty($course->btn_sectionheader)) {
+                // Previous and next sections as cards, with their button label or icon.
+                $selector = $data->sectionselector;
+                $selector->cards = true;
+                foreach (['previous', 'next'] as $side) {
+                    $num = $selector->{$side . 'num'} ?? null;
+                    $button = $num !== null ? $this->find_button($num) : null;
+                    if ($button) {
+                        $selector->{$side . 'button'} = $button;
+                    }
+                }
+            }
+        }
 
         return $data;
     }
@@ -168,15 +260,17 @@ class content extends content_base
     /**
      * Use in reemplace to export_sections
      *
-     * @param $output
-     * @return null
+     * @param \renderer_base $output
+     * @return stdClass|null The selected section, or null when the user cannot open any section.
      * @throws \core\exception\coding_exception
      * @throws \moodle_exception
      */
     public function get_export_section($output)
     {
-        $course = $this->format->get_course();
-        $modinfo = get_fast_modinfo($course);
+        if ($this->selected_section === null) {
+            return null;
+        }
+        $modinfo = $this->format->get_modinfo();
         $sectioninfo = $modinfo->get_section_info($this->selected_section);
         $sectionclass = $this->format->get_output_classname('content\\section');
         $sectionoutput = new $sectionclass($this->format, $sectioninfo);
@@ -221,43 +315,53 @@ class content extends content_base
      */
     private function set_array_sections()
     {
-        global $DB;
         $format = $this->format;
         $course = $format->get_course();
+        $canviewhidden = has_capability('moodle/course:viewhiddensections', $format->get_context());
 
         $array_sections = array();
 
-        $all_sections = $DB->get_records('course_sections', array('course' => $course->id, 'component' => null), "section");
-        foreach ($all_sections as $section) {
-            $info = new \stdClass();
-            $info->component = $section->component;
-            if ($section->section != 0 && !$course->section_zero_ubication) {
-                $info->body = true;
+        // All the sections except the delegated ones (subsections), which are shown inside their parent section.
+        foreach ($format->get_modinfo()->get_section_info_all() as $section) {
+            if ($section->is_delegated()) {
+                continue;
             }
-            if ($course->section_zero_ubication) {
+            $info = new \stdClass();
+            $info->id = $section->id;
+            // Section 0 is in the list (the numbering and the groups count it) but has a button only if set so.
+            if ($section->sectionnum != 0 || $course->section_zero_ubication) {
                 $info->body = true;
             }
             //Ad class selected
-            if ($section->section == $this->selected_section) {
+            if ($this->button_section !== null && (int) $section->sectionnum === $this->button_section) {
                 $info->selected = true;
             }
 
             $url = new moodle_url("/course/section.php", array(
                 'id' => $section->id
             ));
-            $url->set_anchor("section-$section->section");
+            $url->set_anchor("section-$section->sectionnum");
             $info->url = $url->out();
-            $info->namesection = $section->section;
+            $info->namesection = $section->sectionnum;
+            $info->sectionnum = (int) $section->sectionnum;
             // Full name of the section, for the accessible label and the tooltip of the button.
-            $info->sectionname = $format->get_section_name($section->section);
-            // Hidden sections: teachers see them marked as hidden, students see them disabled.
-            $isteacher = is_siteadmin() || has_capability('moodle/course:update', context_course::instance($course->id));
-            if ($section->visible == 0) {
-                if ($isteacher) {
-                    $info->ishidden = true;
-                } else {
-                    $info->disabled = true;
-                }
+            $info->sectionname = $format->get_section_name($section);
+            $info->ownlabel = trim((string) ($section->btn_label ?? ''));
+            $icon = (string) ($section->btn_icon ?? '');
+            // An icon removed from the catalogue (a library update) falls back to the number.
+            if ($icon !== '' && icons::is_valid($icon)) {
+                $info->icon = icons::css_classes($icon);
+                $info->iconbi = icons::is_bootstrap($icon);
+            }
+            $info->owncolour = colours::normalise($section->btn_color ?? '');
+            $info->selcolour = colours::normalise($section->btn_selcolor ?? '');
+            // Hidden sections: users who can see them (teachers) see them marked as hidden. The sections the user
+            // cannot open are disabled, as course/section.php refuses them, except those restricted with a visible
+            // condition, which open the page that explains the restriction.
+            if (!$section->visible && $canviewhidden) {
+                $info->ishidden = true;
+            } else if (!$section->uservisible && !($section->visible && $section->availableinfo)) {
+                $info->disabled = true;
             }
 
             $array_sections[] = $info;
@@ -280,13 +384,36 @@ class content extends content_base
 
         $array_sections = $this->agruping_sections($array_sections, $course);
 
+        $index = 0;
         foreach ($array_sections as $info) {
-            if (!empty($info->selected)) {
-                $info->bg = self::css_colour($course->bgcolor_selected ?? '');
-                $info->fg = self::css_colour($course->fontcolor_selected ?? '');
+            // Colours: the section's own colour, else the group or course colours (as before 2.0). A selected button
+            // with its own colour keeps it and gets a ring, unless the section sets a colour for the selected state.
+            $colour = $info->owncolour;
+            if (!empty($info->selected) && $info->selcolour) {
+                $colour = $info->selcolour;
+            }
+            if ($colour) {
+                $info->bg = $colour;
+                $info->fg = colours::text_on($colour);
+                $info->accent = $colour;
+                $info->ringed = !empty($info->selected);
+            } else if (!empty($info->selected)) {
+                $info->bg = colours::css($course->bgcolor_selected ?? '');
+                $info->fg = colours::css($course->fontcolor_selected ?? '');
             } else {
-                $info->bg = self::css_colour($info->groupbg ?? '') ?: self::css_colour($course->bgcolor ?? '');
-                $info->fg = self::css_colour($course->colorfont ?? '');
+                $info->bg = colours::css($info->groupbg ?? '') ?: colours::css($course->bgcolor ?? '');
+                $info->fg = colours::css($course->colorfont ?? '');
+            }
+            // Text of the button: its own label, else the numbering. The number goes in a badge next to an icon.
+            if ($info->ownlabel !== '') {
+                $info->namesection = $info->ownlabel;
+            }
+            if (!empty($info->icon) && !empty($course->btn_iconnumber)) {
+                $info->badge = $info->namesection;
+            }
+            if (!empty($info->body)) {
+                // Order of the button, for the staggered entrance (capped, so the last ones do not wait long).
+                $info->order = min($index++, 12);
             }
         }
 
@@ -303,11 +430,75 @@ class content extends content_base
      * @return string The colour, or an empty string.
      */
     private static function css_colour(string $value): string {
-        $value = trim($value);
-        if (preg_match('/^(#[0-9a-f]{3,8}|[a-z]{3,30}|(rgb|rgba|hsl|hsla)\([0-9.,%\s\/a-z]+\))$/i', $value)) {
-            return $value;
+        return colours::css($value);
+    }
+
+    /**
+     * The exported button of a section.
+     *
+     * @param int $sectionnum
+     * @return stdClass|null
+     */
+    private function find_button(int $sectionnum): ?stdClass {
+        foreach ($this->array_sections as $info) {
+            if (!empty($info->body) && $info->sectionnum === $sectionnum) {
+                return $info;
+            }
         }
-        return '';
+        return null;
+    }
+
+    /**
+     * Header of the selected section: position, name, icon and completion progress.
+     *
+     * @return stdClass|null
+     */
+    private function export_section_header(): ?stdClass {
+        global $USER;
+        $buttons = array_values(array_filter($this->array_sections, fn($info) => !empty($info->body)));
+        $button = $this->find_button($this->button_section);
+        if (!$button) {
+            return null;
+        }
+        $modinfo = $this->format->get_modinfo();
+        $section = $modinfo->get_section_info($this->selected_section);
+        $header = (object) [
+            'button' => $button,
+            'name' => $this->format->get_section_name($section),
+            'position' => get_string('sectionof', 'format_buttons', (object) [
+                'index' => array_search($button, $buttons, true) + 1,
+                'total' => count($buttons),
+            ]),
+            'accent' => $button->accent ?? '',
+        ];
+        // Completion of the activities of the displayed section, for students.
+        $completion = new \completion_info($this->format->get_course());
+        if ($completion->is_enabled() && $completion->is_tracked_user($USER->id)) {
+            $total = $complete = 0;
+            foreach ($modinfo->get_sections()[$section->sectionnum] ?? [] as $cmid) {
+                $cm = $modinfo->get_cm($cmid);
+                if (!$cm->uservisible || $completion->is_enabled($cm) == COMPLETION_TRACKING_NONE) {
+                    continue;
+                }
+                $total++;
+                $state = $completion->get_data($cm, true, $USER->id)->completionstate;
+                if (in_array($state, [COMPLETION_COMPLETE, COMPLETION_COMPLETE_PASS])) {
+                    $complete++;
+                }
+            }
+            if ($total) {
+                $header->progress = (object) [
+                    'complete' => $complete,
+                    'total' => $total,
+                    'percent' => round($complete * 100 / $total),
+                    'text' => get_string('sectionprogress', 'format_buttons', (object) [
+                        'complete' => $complete,
+                        'total' => $total,
+                    ]),
+                ];
+            }
+        }
+        return $header;
     }
 
     /**
@@ -541,31 +732,15 @@ class content extends content_base
     /**
      * Return the image file
      *
-     * @param $filearea
-     * @param $file_name
-     * @return string
-     * @throws \dml_exception
+     * @param string $filearea File area of the plugin setting.
+     * @param string $file_name Value of the setting: the path of the file ("/name.png").
+     * @return string Data URL of the image, or an empty string if the file does not exist.
      */
     public function get_content_file($filearea, $file_name)
     {
-        global $DB;
-
-        $file_name = substr($file_name, 1);
-
-        $file_verified = $DB->get_record('files', array(
-            'contextid' => 1,
-            'component' => 'format_buttons',
-            'filearea' => $filearea,
-            'filepath' => '/',
-            'filename' => $file_name
-        ));
-
-        $fs = get_file_storage();
-
-        $fileinfo = $file_verified;
-
-        $file = $fs->get_file($fileinfo->contextid, $fileinfo->component, $fileinfo->filearea,
-            $fileinfo->itemid, $fileinfo->filepath, $fileinfo->filename);
+        // The setting (admin_setting_configstoredfile) saves the file in the system context with item id 0.
+        $file = get_file_storage()->get_file(\context_system::instance()->id, 'format_buttons', $filearea, 0, '/',
+            ltrim($file_name, '/'));
 
         if ($file) {
             $image_content = $file->get_content();
@@ -581,30 +756,38 @@ class content extends content_base
     }
 
     /**
-     * Save the requested sections
+     * Key of the last section opened by the user in the course.
      *
-     * @param $section
-     * @return void
+     * It stores the section id, not its number, so moving sections keeps the same section.
+     *
+     * @return string
      */
-    public function save_last_section_access($section)
+    private function last_section_key(): string
     {
         global $USER;
-        $cache = cache::make('format_buttons', 'user_last_section');
-        $cache->set($USER->id . '_' . $this->format->get_course()->id, $section);
+        return 'id_' . $USER->id . '_' . $this->format->get_course()->id;
     }
 
     /**
-     * Return the requested sections
+     * Saves the last section opened by the user in the course.
      *
-     * @return array|bool|float|int|mixed|\stdClass|string
+     * @param int $sectionid Section id.
+     * @return void
+     */
+    public function save_last_section_access($sectionid)
+    {
+        cache::make('format_buttons', 'user_last_section')->set($this->last_section_key(), (int) $sectionid);
+    }
+
+    /**
+     * Returns the last section opened by the user in the course.
+     *
+     * @return int Section id, or 0 if there is none.
      * @throws \coding_exception
      */
     public function get_last_section_access()
     {
-        global $USER;
-
-        $cache = cache::make('format_buttons', 'user_last_section');
-        return $cache->get($USER->id . '_' . $this->format->get_course()->id);
+        return (int) cache::make('format_buttons', 'user_last_section')->get($this->last_section_key());
     }
 
 }

@@ -64,9 +64,17 @@ class header extends class_header
     public function export_for_template(\renderer_base $output): stdClass
     {
         $data = parent::export_for_template($output);
-        //Verified, if the config can sent sectioname
-        if (!$this->sectioname_return) {
-            $data->title = " ";
+        // The course can hide the section titles (the buttons already name the sections). They are only hidden
+        // visually, so screen readers still announce them, and not in editing mode, where they are edited in place.
+        if (!$this->sectioname_return && !$this->format->show_editor()) {
+            $data->hidetitle = true;
+        }
+        // The section header above the buttons already shows the name of the displayed section.
+        $course = $this->format->get_course();
+        $section = $this->section;
+        $hasbutton = !$section->is_delegated() && ($section->sectionnum != 0 || !empty($course->section_zero_ubication));
+        if (!empty($course->btn_sectionheader) && !$this->format->show_editor() && $hasbutton) {
+            $data->hidetitle = true;
         }
 
         return $data;
@@ -80,7 +88,7 @@ class header extends class_header
      */
     public function get_template_name(\renderer_base $renderer): string
     {
-        return 'format_buttons/local/content/headers';
+        return 'format_buttons/local/content/section/header';
     }
 
 }

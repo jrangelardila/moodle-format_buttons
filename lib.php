@@ -23,12 +23,20 @@
  */
 
 use core\output\inplace_editable;
+use format_buttons\local\colours;
+use format_buttons\local\icons;
 
 /**
  * Buttons course format: the sections are shown as buttons above the selected section.
  */
 class format_buttons extends core_courseformat\base
 {
+    /** @var string[] Course options added in 2.0, edited only with format/buttons:customise. */
+    const CUSTOMISE_OPTIONS = ['btn_labelmode', 'btn_iconnumber', 'btn_animation', 'btn_sectionheader', 'btn_sectiontheme'];
+
+    /** @var string[] Course options with a free CSS colour. */
+    const COLOUR_OPTIONS = ['colorfont', 'bgcolor', 'bgcolor_selected', 'fontcolor_selected'];
+
     /**
      * Construct
      *
@@ -157,6 +165,7 @@ class format_buttons extends core_courseformat\base
             'help' => 'colorfont',
             'help_component' => 'format_buttons',
             'element_type' => 'text',
+            'element_attributes' => [['data-fb-colour' => 1, 'size' => 10]],
             'default' => get_config('format_buttons', 'fontcolor')
         );
 
@@ -165,6 +174,7 @@ class format_buttons extends core_courseformat\base
             'help' => 'bgcolor',
             'help_component' => 'format_buttons',
             'element_type' => 'text',
+            'element_attributes' => [['data-fb-colour' => 1, 'size' => 10]],
             'default' => get_config('format_buttons', 'bgcolor')
         );
 
@@ -173,6 +183,7 @@ class format_buttons extends core_courseformat\base
             'help' => 'bgcolor',
             'help_component' => 'format_buttons',
             'element_type' => 'text',
+            'element_attributes' => [['data-fb-colour' => 1, 'size' => 10]],
             'default' => get_config('format_buttons', 'bgcolor_selected')
         );
 
@@ -181,6 +192,7 @@ class format_buttons extends core_courseformat\base
             'help' => 'colorfont',
             'help_component' => 'format_buttons',
             'element_type' => 'text',
+            'element_attributes' => [['data-fb-colour' => 1, 'size' => 10]],
             'default' => get_config('format_buttons', 'fontcolor_selected')
         );
 
@@ -272,11 +284,198 @@ class format_buttons extends core_courseformat\base
                     'help' => 'colorfont',
                     'help_component' => 'format_buttons',
                     'element_type' => 'text',
+                    'element_attributes' => [['data-fb-colour' => 1, 'size' => 10]],
                 );
             }
         }
 
+        // Options added in 2.0. Their defaults are for new courses; the upgrade keeps the old look in existing ones.
+        $yesno = [['0' => get_string('no'), '1' => get_string('yes')]];
+        $courseformatoptionsedit['btn_labelmode'] = [
+            'label' => get_string('btn_labelmode', 'format_buttons'),
+            'help' => 'btn_labelmode',
+            'help_component' => 'format_buttons',
+            'element_type' => 'select',
+            'default' => 'number',
+            'type' => PARAM_ALPHAEXT,
+            'element_attributes' => [[
+                'number' => get_string('labelmode_number', 'format_buttons'),
+                'number_name' => get_string('labelmode_number_name', 'format_buttons'),
+                'name' => get_string('labelmode_name', 'format_buttons'),
+            ]],
+        ];
+        $courseformatoptionsedit['btn_iconnumber'] = [
+            'label' => get_string('btn_iconnumber', 'format_buttons'),
+            'help' => 'btn_iconnumber',
+            'help_component' => 'format_buttons',
+            'element_type' => 'select',
+            'default' => '0',
+            'type' => PARAM_INT,
+            'element_attributes' => $yesno,
+        ];
+        $courseformatoptionsedit['btn_animation'] = [
+            'label' => get_string('btn_animation', 'format_buttons'),
+            'help' => 'btn_animation',
+            'help_component' => 'format_buttons',
+            'element_type' => 'select',
+            'default' => 'subtle',
+            'type' => PARAM_ALPHA,
+            'element_attributes' => [[
+                'none' => get_string('animation_none', 'format_buttons'),
+                'subtle' => get_string('animation_subtle', 'format_buttons'),
+                'lively' => get_string('animation_lively', 'format_buttons'),
+            ]],
+        ];
+        $courseformatoptionsedit['btn_sectionheader'] = [
+            'label' => get_string('btn_sectionheader', 'format_buttons'),
+            'help' => 'btn_sectionheader',
+            'help_component' => 'format_buttons',
+            'element_type' => 'select',
+            'default' => '1',
+            'type' => PARAM_INT,
+            'element_attributes' => $yesno,
+        ];
+        $courseformatoptionsedit['btn_sectiontheme'] = [
+            'label' => get_string('btn_sectiontheme', 'format_buttons'),
+            'help' => 'btn_sectiontheme',
+            'help_component' => 'format_buttons',
+            'element_type' => 'select',
+            'default' => '1',
+            'type' => PARAM_INT,
+            'element_attributes' => $yesno,
+        ];
+
         return $courseformatoptionsedit;
+    }
+
+    /**
+     * Options of each section: its button label, icon and colours.
+     *
+     * They are cached in the course modinfo, so the buttons are rendered without extra queries.
+     *
+     * @param bool $foreditform
+     * @return array
+     */
+    public function section_format_options($foreditform = false) {
+        $options = [
+            'btn_label' => ['type' => PARAM_TEXT, 'default' => '', 'cache' => true, 'cachedefault' => ''],
+            'btn_icon' => ['type' => PARAM_TEXT, 'default' => '', 'cache' => true, 'cachedefault' => ''],
+            'btn_color' => ['type' => PARAM_TEXT, 'default' => '', 'cache' => true, 'cachedefault' => ''],
+            'btn_selcolor' => ['type' => PARAM_TEXT, 'default' => '', 'cache' => true, 'cachedefault' => ''],
+        ];
+        if ($foreditform) {
+            $attributes = [
+                'btn_label' => ['maxlength' => 20, 'size' => 10],
+                'btn_icon' => ['data-fb-icon' => 1, 'size' => 20],
+                'btn_color' => ['data-fb-colour' => 1, 'size' => 10],
+                'btn_selcolor' => ['data-fb-colour' => 1, 'size' => 10],
+            ];
+            foreach ($options as $name => $option) {
+                $options[$name] += [
+                    'label' => get_string($name, 'format_buttons'),
+                    'help' => $name,
+                    'help_component' => 'format_buttons',
+                    'element_type' => 'text',
+                    'element_attributes' => [$attributes[$name]],
+                ];
+            }
+        }
+        return $options;
+    }
+
+    /**
+     * Whether the current user can change the options added in 2.0.
+     *
+     * @return bool
+     */
+    public function can_customise(): bool {
+        global $USER;
+        // CLI scripts without a user (upgrade, admin tools) are trusted.
+        if (CLI_SCRIPT && empty($USER->id)) {
+            return true;
+        }
+        $context = $this->courseid ? context_course::instance($this->courseid) : context_system::instance();
+        return has_capability('format/buttons:customise', $context);
+    }
+
+    /**
+     * Drops invalid colours and icons, and the 2.0 options of users who cannot customise the buttons.
+     *
+     * @param array $rawdata
+     * @param int|null $sectionid
+     * @return array
+     */
+    protected function validate_format_options(array $rawdata, ?int $sectionid = null): array {
+        $data = parent::validate_format_options($rawdata, $sectionid);
+        $customise = $this->can_customise();
+        foreach ($data as $name => $value) {
+            $value = trim((string) $value);
+            if ($sectionid) {
+                if (!$customise) {
+                    unset($data[$name]);
+                } else if (in_array($name, ['btn_color', 'btn_selcolor'])) {
+                    $colour = colours::normalise($value);
+                    if ($value !== '' && $colour === '') {
+                        unset($data[$name]);
+                    } else {
+                        $data[$name] = $colour;
+                    }
+                } else if ($name === 'btn_icon' && $value !== '' && !icons::is_valid($value)) {
+                    unset($data[$name]);
+                } else if ($name === 'btn_label') {
+                    $data[$name] = core_text::substr($value, 0, 20);
+                }
+            } else if (in_array($name, self::CUSTOMISE_OPTIONS) && !$customise) {
+                unset($data[$name]);
+            } else if ($this->is_colour_option($name) && $value !== '' && colours::css($value) === '') {
+                unset($data[$name]);
+            }
+        }
+        return $data;
+    }
+
+    /**
+     * Checks the colours of the course edit form.
+     *
+     * @param array $data
+     * @param array $files
+     * @param array $errors
+     * @return array
+     */
+    public function edit_form_validation($data, $files, $errors) {
+        $errors = [];
+        foreach ($data as $name => $value) {
+            if ($this->is_colour_option($name) && trim((string) $value) !== '' && colours::css($value) === '') {
+                $errors[$name] = get_string('invalidcolour', 'format_buttons');
+            }
+        }
+        return $errors;
+    }
+
+    /**
+     * Whether a course option holds a free CSS colour.
+     *
+     * @param string $name
+     * @return bool
+     */
+    protected function is_colour_option(string $name): bool {
+        return in_array($name, self::COLOUR_OPTIONS) || str_starts_with($name, 'group_colorfont');
+    }
+
+    /**
+     * Edit section form, with the checks of the button options.
+     *
+     * @param mixed $action
+     * @param array $customdata
+     * @return \format_buttons\form\editsection_form
+     */
+    public function editsection_form($action, $customdata = []) {
+        global $CFG;
+        require_once($CFG->dirroot . '/course/editsection_form.php');
+        if (!array_key_exists('course', $customdata)) {
+            $customdata['course'] = $this->get_course();
+        }
+        return new \format_buttons\form\editsection_form($action, $customdata);
     }
 
     /**
@@ -328,6 +527,20 @@ class format_buttons extends core_courseformat\base
         global $COURSE;
         $elements = parent::create_edit_form_elements($mform, $forsection);
 
+        global $PAGE;
+        // Only users who can customise the buttons see the options added in 2.0.
+        if (!$this->can_customise()) {
+            $names = $forsection ? array_keys($this->section_format_options()) : self::CUSTOMISE_OPTIONS;
+            foreach ($elements as $key => $element) {
+                if (in_array($element->getName(), $names)) {
+                    $mform->removeElement($element->getName());
+                    unset($elements[$key]);
+                }
+            }
+            $elements = array_values($elements);
+        }
+        $PAGE->requires->js_call_amd('format_buttons/local/settingsform', 'init', ['#' . $mform->getAttribute('id')]);
+
         if (!$forsection && (empty($COURSE->id) || $COURSE->id == SITEID)) {
             // Custom sections are always created with the default number of sections.
             $courseconfig = get_config('moodlecourse');
@@ -366,4 +579,25 @@ function format_buttons_inplace_editable($itemtype, $itemid, $newvalue)
         $format = core_courseformat\base::instance($section->course);
         return $format->inplace_editable_update_section_name($section, $itemtype, $newvalue);
     }
+}
+
+/**
+ * Adds "Customise buttons" to the course menu.
+ *
+ * @param navigation_node $navigation
+ * @param stdClass $course
+ * @param context $context
+ */
+function format_buttons_extend_navigation_course(navigation_node $navigation, stdClass $course, context $context) {
+    if ($course->format !== 'buttons' || !has_capability('format/buttons:customise', $context)) {
+        return;
+    }
+    $navigation->add(
+        get_string('customise', 'format_buttons'),
+        new moodle_url('/course/view.php', ['id' => $course->id, 'fbcustomise' => 1]),
+        navigation_node::TYPE_SETTING,
+        null,
+        'format_buttons_customise',
+        new pix_icon('t/edit', '')
+    );
 }

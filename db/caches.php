@@ -33,4 +33,12 @@ $definitions = [
         'staticacceleration' => true,
         'staticaccelerationsize' => 30,
     ],
+    // Names of the icons in the catalogue, to validate the stored icons.
+    'icons' => [
+        'mode' => cache_store::MODE_APPLICATION,
+        'simplekeys' => true,
+        'simpledata' => true,
+        'staticacceleration' => true,
+        'staticaccelerationsize' => 2,
+    ],
 ];

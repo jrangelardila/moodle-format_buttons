@@ -28,6 +28,7 @@
         "headerdisplaymultipage": true,
         "sectionbulk": true,
         "editing": 0,
+        "hidetitle": false,
         "headinglevel": 3
     }
 }}
@@ -38,7 +39,7 @@
 {{/sectionbulk}}
 {{#headerdisplaymultipage}}
     {{^displayonesection}}
-        <h3 id="sectionid-{{id}}-title" class="h4 sectionname">
+        <h3 id="sectionid-{{id}}-title" class="h4 sectionname{{#hidetitle}} visually-hidden{{/hidetitle}}">
             {{{title}}}
         </h3>
     {{/displayonesection}}
@@ -74,7 +75,7 @@
                 </span>
                 </a>
                 {{/nocollapse}}
-                <h{{headinglevel}} class="h4 sectionname course-content-item d-flex align-self-stretch align-items-center mb-0"
+                <h{{headinglevel}} class="h4 sectionname course-content-item d-flex align-self-stretch align-items-center mb-0{{#hidetitle}} visually-hidden{{/hidetitle}}"
                     id="sectionid-{{id}}-title" data-for="section_title" data-id="{{id}}" data-number="{{num}}">
                     {{{title}}}
                 </h{{headinglevel}}>

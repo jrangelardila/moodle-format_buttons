@@ -1,0 +1,15 @@
+<?xml version="1.0"?>
+<libraries>
+  <library>
+    <location>icons/bootstrap-icons</location>
+    <name>Bootstrap Icons</name>
+    <description>Icon library of Bootstrap, used by the section buttons.</description>
+    <version>1.13.2</version>
+    <license>MIT</license>
+    <licenseversion></licenseversion>
+    <repository>https://github.com/twbs/icons</repository>
+    <copyrights>
+      <copyright>2019-2024 The Bootstrap Authors</copyright>
+    </copyrights>
+  </library>
+</libraries>

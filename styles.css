@@ -91,6 +91,13 @@
     box-shadow: 0 0.25rem 0.75rem rgba(0, 0, 0, 0.2);
 }
 
+/* Dark mode: the theme sets the text of every .btn, but the buttons keep their own text colour. */
+[data-bs-theme=dark] .format-buttons-nav .format-buttons-btn,
+[data-bs-theme=dark] .format-buttons-nav .format-buttons-btn:hover,
+[data-bs-theme=dark] .format-buttons-nav .format-buttons-btn:focus-visible {
+    color: var(--format-buttons-color);
+}
+
 /* Hidden section, seen by teachers. */
 .format-buttons-nav .format-buttons-btn.is-hidden {
     opacity: 0.75;
@@ -118,13 +125,391 @@
     opacity: 0.45;
 }
 
+/* Icon instead of the number, and the number in a badge. */
+.format-buttons-nav .format-buttons-icon {
+    line-height: 1;
+}
+
+.format-buttons-nav .format-buttons-badge {
+    position: absolute;
+    right: -0.35rem;
+    bottom: -0.35rem;
+    min-width: 1.2rem;
+    padding: 0.15rem 0.3rem;
+    font-size: 0.65rem;
+    line-height: 1;
+    color: var(--format-buttons-bg);
+    background-color: var(--format-buttons-color);
+    border: 1px solid var(--format-buttons-bg);
+    border-radius: 50rem;
+}
+
+/* Selected button with its own colour: a ring instead of another colour. */
+.format-buttons-nav .format-buttons-btn.is-ringed,
+.format-buttons-nav .has-caption.is-ringed .format-buttons-disc {
+    box-shadow: 0 0 0 3px var(--bs-body-bg), 0 0 0 6px var(--format-buttons-accent);
+}
+
+.format-buttons-nav .has-caption.is-ringed {
+    box-shadow: none;
+}
+
+/* Coloured disc with the icon or number: in the buttons with a caption, the section header and the cards. */
+.format-buttons-disc {
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    min-width: 2.25rem;
+    min-height: 2.25rem;
+    padding: 0 0.5rem;
+    font-weight: 700;
+    line-height: 1;
+    color: var(--format-buttons-color, #fff);
+    background-color: var(--format-buttons-bg, var(--bs-primary));
+    border-radius: 50rem;
+}
+
+/* Label mode "number_name": the coloured disc and the section name below it. */
+.format-buttons-nav .format-buttons-btn.has-caption,
+.format-buttons-nav .format-buttons-btn.has-caption:hover,
+.format-buttons-nav .format-buttons-btn.has-caption:focus-visible,
+[data-bs-theme=dark] .format-buttons-nav .format-buttons-btn.has-caption,
+[data-bs-theme=dark] .format-buttons-nav .format-buttons-btn.has-caption:hover {
+    flex-direction: column;
+    gap: 0.4rem;
+    width: 6.5rem;
+    padding: 0;
+    font-size: 1rem;
+    color: var(--bs-body-color);
+    background-color: transparent;
+    border-color: transparent;
+    border-radius: var(--bs-border-radius);
+    filter: none;
+}
+
+.format-buttons-nav .has-caption .format-buttons-disc {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 3.125rem;
+    min-height: 3.125rem;
+    padding: 0.25rem 0.75rem;
+    font-size: 1.5rem;
+    color: var(--format-buttons-color);
+    background-color: var(--format-buttons-bg);
+    border: 2px solid transparent;
+    transition: filter 0.15s ease-in-out;
+}
+
+.format-buttons-square .has-caption .format-buttons-disc {
+    border-radius: 0;
+}
+
+.format-buttons-nav .has-caption:hover .format-buttons-disc {
+    filter: brightness(0.92);
+}
+
+.format-buttons-nav .has-caption.is-hidden {
+    border-style: none;
+}
+
+.format-buttons-nav .has-caption.is-hidden .format-buttons-disc {
+    border-style: dashed;
+    border-color: currentColor;
+}
+
+.format-buttons-nav .format-buttons-caption {
+    display: -webkit-box;
+    max-width: 100%;
+    overflow: hidden;
+    font-size: 0.8rem;
+    line-height: 1.2;
+    text-align: center;
+    overflow-wrap: anywhere;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+}
+
+/* Label mode "name": pill buttons with the section name. */
+.format-buttons-nav .format-buttons-btn.has-name {
+    gap: 0.5rem;
+    min-height: 2.75rem;
+    max-width: 100%;
+    padding: 0.5rem 1rem;
+    font-size: 1rem;
+}
+
+.format-buttons-nav .has-name .format-buttons-caption {
+    -webkit-line-clamp: 1;
+    font-size: inherit;
+}
+
+/* "Customise buttons" link. */
+.format-buttons-nav .format-buttons-customise {
+    align-self: center;
+}
+
+/* Header of the selected section. */
+.format-buttons-sectionheader {
+    --format-buttons-accent: var(--bs-primary);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem 1rem;
+    padding: 0.75rem 1rem;
+    margin-bottom: 1rem;
+    background-color: var(--bs-tertiary-bg);
+    border-left: 0.35rem solid var(--format-buttons-accent);
+    border-radius: var(--bs-border-radius);
+}
+
+.format-buttons-sectionheader .format-buttons-disc {
+    min-width: 2.75rem;
+    min-height: 2.75rem;
+    font-size: 1.25rem;
+}
+
+.format-buttons-sectionheader .format-buttons-sectionname {
+    margin: 0;
+    font-size: 1.35rem;
+    font-weight: 700;
+    overflow-wrap: anywhere;
+}
+
+.format-buttons-sectionheader .format-buttons-progress {
+    flex: 1 1 12rem;
+    max-width: 20rem;
+    margin-left: auto;
+}
+
+.format-buttons-sectionheader .progress-bar {
+    background-color: var(--format-buttons-accent);
+}
+
+/* Previous and next sections as cards. */
+.format-buttons-pager {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+}
+
+.format-buttons-pager .format-buttons-pagecard {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    max-width: 20rem;
+    padding: 0.6rem 1rem;
+    color: var(--bs-body-color);
+    text-decoration: none;
+    background-color: var(--bs-body-bg);
+    border: 1px solid var(--bs-border-color);
+    border-radius: var(--bs-border-radius-lg);
+    transition: box-shadow 0.15s ease-in-out, transform 0.15s ease-in-out;
+}
+
+.format-buttons-pager .format-buttons-pagecard:hover,
+.format-buttons-pager .format-buttons-pagecard:focus-visible {
+    box-shadow: 0 0.25rem 0.75rem rgba(0, 0, 0, 0.12);
+    transform: translateY(-2px);
+}
+
+.format-buttons-pager .nextsection .format-buttons-pagecard {
+    flex-direction: row-reverse;
+    text-align: right;
+}
+
+.format-buttons-pager .format-buttons-pagecard .format-buttons-disc {
+    min-width: 2.25rem;
+    min-height: 2.25rem;
+    font-size: 1rem;
+}
+
+.format-buttons-pager .format-buttons-pagecard.dimmed_text {
+    opacity: 0.7;
+}
+
+/* Section with its own colour (btn_sectiontheme): Bootstrap primary and links take it. */
+.format-buttons-tinted {
+    --bs-primary: var(--format-buttons-accent);
+    --bs-primary-rgb: var(--format-buttons-accent-rgb);
+    --bs-link-color: var(--format-buttons-accent-text);
+    --bs-link-color-rgb: var(--format-buttons-accent-text-rgb);
+    --bs-link-hover-color: var(--format-buttons-accent-text);
+    --bs-link-hover-color-rgb: var(--format-buttons-accent-text-rgb);
+    border-top: 0.25rem solid var(--format-buttons-accent);
+    border-radius: var(--bs-border-radius);
+}
+
+[data-bs-theme=dark] .format-buttons-tinted {
+    --bs-link-color: var(--format-buttons-accent-dark);
+    --bs-link-color-rgb: var(--format-buttons-accent-dark-rgb);
+    --bs-link-hover-color: var(--format-buttons-accent-dark);
+    --bs-link-hover-color-rgb: var(--format-buttons-accent-dark-rgb);
+}
+
+.format-buttons-tinted .btn-primary {
+    --bs-btn-color: var(--format-buttons-accent-fg);
+    --bs-btn-bg: var(--format-buttons-accent);
+    --bs-btn-border-color: var(--format-buttons-accent);
+    --bs-btn-hover-color: var(--format-buttons-accent-fg);
+    --bs-btn-hover-bg: color-mix(in srgb, var(--format-buttons-accent) 85%, #000);
+    --bs-btn-hover-border-color: color-mix(in srgb, var(--format-buttons-accent) 85%, #000);
+    --bs-btn-active-color: var(--format-buttons-accent-fg);
+    --bs-btn-active-bg: color-mix(in srgb, var(--format-buttons-accent) 75%, #000);
+    --bs-btn-active-border-color: color-mix(in srgb, var(--format-buttons-accent) 75%, #000);
+}
+
+/* Icon picker and form fields. */
+.format-buttons-iconpicker-cats {
+    flex: 0 0 13rem;
+    max-height: 26rem;
+    overflow-y: auto;
+}
+
+.format-buttons-iconpicker-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(3rem, 1fr));
+    gap: 0.35rem;
+    max-height: 26rem;
+    overflow-y: auto;
+    align-content: start;
+}
+
+.format-buttons-iconpicker-icon {
+    aspect-ratio: 1;
+    padding: 0;
+    font-size: 1.35rem;
+}
+
+.format-buttons-iconpicker-icon[aria-selected="true"] {
+    outline: 3px solid var(--bs-primary);
+}
+
+.format-buttons-iconpreview {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2rem;
+    font-size: 1.25rem;
+}
+
+.format-buttons-colourpicker {
+    display: inline-block;
+    width: 2.5rem;
+    margin-right: 0.25rem;
+    vertical-align: middle;
+}
+
+.format-buttons-colourpicker.is-empty {
+    opacity: 0.4;
+}
+
+.format-buttons-preview .format-buttons-nav {
+    margin: 0.5rem 0;
+}
+
+@media (max-width: 575.98px) {
+    .format-buttons-iconpicker-cats {
+        flex-basis: 8rem;
+    }
+}
+
+/* Animations (btn_animation), only for users who accept motion. */
+@media (prefers-reduced-motion: no-preference) {
+    .format-buttons-animated .format-buttons-btn {
+        animation: format-buttons-in 0.35s ease-out backwards;
+        animation-delay: calc(var(--format-buttons-i, 0) * 30ms);
+    }
+
+    .format-buttons-animated .format-buttons-btn.is-selected {
+        animation: format-buttons-in 0.35s ease-out backwards, format-buttons-glow 1.2s ease-out 0.45s 1;
+        animation-delay: calc(var(--format-buttons-i, 0) * 30ms), 0.45s;
+    }
+
+    .format-buttons-animated .format-buttons-btn:hover,
+    .format-buttons-animated .format-buttons-btn:focus-visible {
+        transform: translateY(-3px);
+        box-shadow: 0 0.5rem 1rem color-mix(in srgb, var(--format-buttons-accent, var(--format-buttons-bg)) 40%, transparent);
+    }
+
+    .format-buttons-animated .format-buttons-btn.has-caption:hover,
+    .format-buttons-animated .format-buttons-btn.has-caption:focus-visible {
+        box-shadow: none;
+    }
+
+    .format-buttons-anim-lively .format-buttons-btn:hover .format-buttons-icon {
+        animation: format-buttons-bounce 0.5s ease-out;
+    }
+
+    .format-buttons-anim-lively .format-buttons-btn::after {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        content: "";
+        background: radial-gradient(circle at var(--fb-x, 50%) var(--fb-y, 50%),
+            color-mix(in srgb, currentColor 45%, transparent) 0, transparent 70%);
+        border-radius: inherit;
+        opacity: 0;
+    }
+
+    .format-buttons-anim-lively .format-buttons-btn.is-rippling::after {
+        animation: format-buttons-ripple 0.5s ease-out;
+    }
+
+    .format-buttons-animated .format-buttons-sectionheader {
+        animation: format-buttons-in 0.4s ease-out 0.15s backwards;
+    }
+}
+
+@keyframes format-buttons-in {
+    from {
+        opacity: 0;
+        transform: translateY(0.5rem) scale(0.96);
+    }
+}
+
+@keyframes format-buttons-glow {
+    from {
+        box-shadow: 0 0 0 0 color-mix(in srgb, var(--format-buttons-accent, var(--format-buttons-bg)) 60%, transparent);
+    }
+    to {
+        box-shadow: 0 0 0 0.75rem transparent;
+    }
+}
+
+@keyframes format-buttons-bounce {
+    40% {
+        transform: translateY(-0.3rem) scale(1.1);
+    }
+    70% {
+        transform: translateY(0.05rem);
+    }
+}
+
+@keyframes format-buttons-ripple {
+    from {
+        opacity: 1;
+        transform: scale(0.4);
+    }
+    to {
+        opacity: 0;
+        transform: scale(1.4);
+    }
+}
+
 @media (prefers-reduced-motion: reduce) {
-    .format-buttons-nav .format-buttons-btn {
+    .format-buttons-nav .format-buttons-btn,
+    .format-buttons-pager .format-buttons-pagecard {
         transition: none;
     }
 
     .format-buttons-nav .format-buttons-btn:hover,
-    .format-buttons-nav .format-buttons-btn:focus-visible {
+    .format-buttons-nav .format-buttons-btn:focus-visible,
+    .format-buttons-pager .format-buttons-pagecard:hover {
         transform: none;
     }
 }

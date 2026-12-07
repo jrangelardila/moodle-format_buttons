@@ -25,6 +25,8 @@
 namespace format_buttons\output\courseformat\content;
 
 use core_courseformat\output\local\content\section as section_base;
+use format_buttons\local\colours;
+use stdClass;
 
 /**
  * Section of the Buttons format.
@@ -43,5 +45,26 @@ class section extends section_base
     public function get_template_name(\renderer_base $renderer): string
     {
         return 'format_buttons/local/content/section';
+    }
+
+    /**
+     * Adds the colour of the section, when the course colours the sections (btn_sectiontheme).
+     *
+     * @param \renderer_base $output
+     * @return stdClass
+     */
+    public function export_for_template(\renderer_base $output): stdClass {
+        $data = parent::export_for_template($output);
+        $colour = colours::normalise($this->section->btn_color ?? '');
+        if ($colour && !empty($this->format->get_course()->btn_sectiontheme) && !$this->section->is_delegated()) {
+            // Links need 4.5:1 on the light (white or grey cards) and the dark backgrounds.
+            $text = colours::readable_on($colour, colours::LIGHT_BG);
+            $dark = colours::readable_on($colour, colours::DARK_BG);
+            $data->tintstyle = "--format-buttons-accent: {$colour}; --format-buttons-accent-rgb: " . colours::rgb_list($colour)
+                . "; --format-buttons-accent-fg: " . colours::text_on($colour)
+                . "; --format-buttons-accent-text: {$text}; --format-buttons-accent-text-rgb: " . colours::rgb_list($text)
+                . "; --format-buttons-accent-dark: {$dark}; --format-buttons-accent-dark-rgb: " . colours::rgb_list($dark) . ';';
+        }
+        return $data;
     }
 }

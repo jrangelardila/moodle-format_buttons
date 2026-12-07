@@ -9,6 +9,16 @@ Features
 * Create names to the groups to identify them. (Example: First Semester, Topics about a specific theme);
 * Change the colors of the buttons (when active, inactive, on over and hidden), to fit it your Moodle theme;
 * Select the list-style in numbers, alphabet or roman numeral.
+* Show an icon instead of the number in any button: Font Awesome 6 and Bootstrap Icons, by category, with search;
+* Give each section its own colour, also used in its content, and a colour for its selected state;
+* Show the section names in the buttons, below them or in a tooltip;
+* Show a header with the position, name and progress of the selected section, and previous/next cards;
+* Animate the buttons (subtle or lively), respecting the reduced motion preference;
+* Customise all of it from the course page with "Customise buttons" (capability `format/buttons:customise`).
+
+Third-party libraries
+----------------------
+* Bootstrap Icons (MIT), in `icons/bootstrap-icons`. To update it, and the icon catalogue, see `icons/readme_moodle.txt`.
 
 Installation
 -------------

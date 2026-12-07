@@ -1,0 +1,25 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template format_buttons/local/disc
+
+    The coloured circle of a button: its icon, label or number.
+
+    Example context (json):
+    {"namesection": "2", "bg": "#0f6cbf", "fg": "#ffffff", "icon": "", "badge": ""}
+}}
+<span class="format-buttons-disc" aria-hidden="true" data-for="format-buttons-label" style="{{#bg}}--format-buttons-bg: {{bg}};{{/bg}}{{#fg}} --format-buttons-color: {{fg}};{{/fg}}">{{#icon}}<i class="format-buttons-icon {{icon}}"></i>{{/icon}}{{^icon}}{{namesection}}{{/icon}}{{#badge}}<span class="format-buttons-badge">{{badge}}</span>{{/badge}}</span>

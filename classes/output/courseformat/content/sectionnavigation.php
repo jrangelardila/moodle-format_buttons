@@ -65,12 +65,13 @@ class sectionnavigation extends core_sectionnavigation
             'currentsection' => $this->sectionno,
         ];
 
+        // Section 0 is a previous section only when it has a button; otherwise it is always displayed above them.
+        $firstsection = empty($course->section_zero_ubication) ? 1 : 0;
         $back = $this->sectionno - 1;
-        while ($back >= 0 && empty($data->previousurl)) {
-            //Drop subsections
-            $sectiondelegated = $sections[$back]->get_component_instance();
-            if ($sectiondelegated !== null && $sectiondelegated->get_parent_section() !== null) {
-                $back++;
+        while ($back >= $firstsection && empty($data->previousurl)) {
+            // Skip subsections: they are displayed inside their parent section.
+            if (!isset($sections[$back]) || $sections[$back]->is_delegated()) {
+                $back--;
                 continue;
             }
             if ($canviewhidden || $sections[$back]->uservisible) {
@@ -80,6 +81,7 @@ class sectionnavigation extends core_sectionnavigation
                 $data->previousname = get_section_name($course, $sections[$back]);
                 $data->previousurl = course_get_url($course, $back, ['navigation' => true]);
                 $data->hasprevious = true;
+                $data->previousnum = $back;
             }
             $back--;
         }
@@ -87,9 +89,8 @@ class sectionnavigation extends core_sectionnavigation
         $forward = $this->sectionno + 1;
         $numsections = course_get_format($course)->get_last_section_number();
         while ($forward <= $numsections and empty($data->nexturl)) {
-            //Drop subsections
-            $sectiondelegated = $sections[$forward]->get_component_instance();
-            if ($sectiondelegated !== null && $sectiondelegated->get_parent_section() !== null) {
+            // Skip subsections: they are displayed inside their parent section.
+            if (!isset($sections[$forward]) || $sections[$forward]->is_delegated()) {
                 $forward++;
                 continue;
             }
@@ -101,6 +102,7 @@ class sectionnavigation extends core_sectionnavigation
                 $data->nextname = get_section_name($course, $sections[$forward]);
                 $data->nexturl = course_get_url($course, $forward, ['navigation' => true]);
                 $data->hasnext = true;
+                $data->nextnum = $forward;
             }
             $forward++;
         }

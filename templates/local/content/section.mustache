@@ -91,7 +91,8 @@
 <li id="section-{{num}}"
     class="section course-section main {{#onlysummary}} section-summary {{/onlysummary}} clearfix
             {{#ishidden}} hidden {{/ishidden}} {{#iscurrent}}{{^displayonesection}} current {{/displayonesection}}{{/iscurrent}}
-            {{#isstealth}} orphaned {{/isstealth}}"
+            {{#isstealth}} orphaned {{/isstealth}}{{#tintstyle}} format-buttons-tinted{{/tintstyle}}"
+    {{#tintstyle}}style="{{tintstyle}}"{{/tintstyle}}
     data-sectionid="{{num}}"
     data-sectionreturnnum="{{sectionreturnnum}}"
     data-for="section"

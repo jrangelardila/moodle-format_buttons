@@ -25,8 +25,8 @@
 defined('MOODLE_INTERNAL') || die();
 
 $plugin->component = 'format_buttons';
-$plugin->release = '5.x';
-$plugin->version = 2026120500;
-$plugin->requires = 2025041400.00; // Moodle 5.0 or later (Bootstrap 5).
+$plugin->release = '3.0.0';
+$plugin->version = 2026120700;
+$plugin->requires = 2025041400.00; // Moodle 5.0 or later.
 $plugin->supported = [500, 503]; // Moodle 5.0 to 5.3: the templates and styles use Bootstrap 5.
 $plugin->maturity = MATURITY_STABLE;

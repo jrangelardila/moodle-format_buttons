@@ -1,0 +1,55 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template format_buttons/local/button
+
+    A section button.
+
+    Example context (json):
+    {
+        "id": 11, "url": "#", "namesection": "1", "sectionname": "Unit 1", "selected": true, "bg": "#0f6cbf",
+        "fg": "#ffffff", "accent": "#0f6cbf", "order": 0, "icon": "fa-solid fa-book", "badge": "1", "tooltips": true
+    }
+}}
+<a href="{{{url}}}"
+   class="format-buttons-btn btn fw-bold{{#selected}} is-selected{{/selected}}{{#ringed}} is-ringed{{/ringed}}{{#ishidden}} is-hidden{{/ishidden}}{{#disabled}} disabled{{/disabled}}{{#labelcaption}} has-caption{{/labelcaption}}{{#labelname}} has-name{{/labelname}}"
+   data-for="format-buttons-btn" data-id="{{id}}" title="{{sectionname}}"{{#tooltips}} data-bs-toggle="tooltip"{{/tooltips}}
+   {{#selected}}aria-current="true"{{/selected}}
+   {{#disabled}}aria-disabled="true" tabindex="-1"{{/disabled}}
+   style="{{#bg}}--format-buttons-bg: {{bg}};{{/bg}}{{#fg}} --format-buttons-color: {{fg}};{{/fg}}{{#accent}} --format-buttons-accent: {{accent}};{{/accent}} --format-buttons-i: {{order}};">
+    {{#labelcaption}}
+        {{> format_buttons/local/disc }}
+        <span class="format-buttons-caption" aria-hidden="true" data-for="format-buttons-caption">{{{sectionname}}}</span>
+    {{/labelcaption}}
+    {{#labelname}}
+        {{#icon}}<i class="format-buttons-icon {{icon}}" aria-hidden="true"></i>{{/icon}}
+        <span class="format-buttons-caption" aria-hidden="true" data-for="format-buttons-caption">{{{sectionname}}}</span>
+    {{/labelname}}
+    {{^labelcaption}}{{^labelname}}
+        <span aria-hidden="true" data-for="format-buttons-label">{{#icon}}<i class="format-buttons-icon {{icon}}"></i>{{/icon}}{{^icon}}{{namesection}}{{/icon}}</span>
+        {{#badge}}<span class="format-buttons-badge" aria-hidden="true">{{badge}}</span>{{/badge}}
+    {{/labelname}}{{/labelcaption}}
+    <span class="visually-hidden">
+        <span data-for="format-buttons-name">{{sectionname}}</span>
+        {{#canviewhidden}}
+            <span data-for="format-buttons-hidden" {{^ishidden}}hidden{{/ishidden}}>({{#str}} hiddenfromstudents {{/str}})</span>
+        {{/canviewhidden}}
+    </span>
+    {{#canviewhidden}}
+        <i class="fa fa-eye-slash format-buttons-hiddenicon" data-for="format-buttons-hidden" aria-hidden="true" {{^ishidden}}hidden{{/ishidden}}></i>
+    {{/canviewhidden}}
+</a>

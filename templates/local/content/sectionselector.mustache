@@ -33,6 +33,36 @@
     }
 }}
 <hr/>
+{{#cards}}
+    <div class="section-navigation format-buttons-pager mdl-bottom mt-5">
+        <div class="prevsection">
+            {{#hasprevious}}
+                <a href="{{{previousurl}}}" class="format-buttons-pagecard{{#previoushidden}} dimmed_text{{/previoushidden}}">
+                    {{#previousbutton}}{{> format_buttons/local/disc }}{{/previousbutton}}
+                    <span class="min-w-0">
+                        <span class="d-block small text-body-secondary">{{#str}} prevsection, format_buttons {{/str}}</span>
+                        <span class="d-block fw-bold">{{{previousname}}}</span>
+                    </span>
+                </a>
+            {{/hasprevious}}
+        </div>
+        <div>
+            {{{selector}}}
+        </div>
+        <div class="nextsection">
+            {{#hasnext}}
+                <a href="{{{nexturl}}}" class="format-buttons-pagecard{{#nexthidden}} dimmed_text{{/nexthidden}}">
+                    {{#nextbutton}}{{> format_buttons/local/disc }}{{/nextbutton}}
+                    <span class="min-w-0">
+                        <span class="d-block small text-body-secondary">{{#str}} nextsection, format_buttons {{/str}}</span>
+                        <span class="d-block fw-bold">{{{nextname}}}</span>
+                    </span>
+                </a>
+            {{/hasnext}}
+        </div>
+    </div>
+{{/cards}}
+{{^cards}}
 <div class="section-navigation mdl-bottom d-flex justify-content-between mt-5">
     <div class="prevsection">
         {{#hasprevious}}
@@ -52,3 +82,4 @@
         {{/hasnext}}
     </div>
 </div>
+{{/cards}}

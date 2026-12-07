@@ -113,11 +113,17 @@
         ],
         "format": "topics",
         "form_btn": "rounded",
+        "labelmode": "number",
+        "tooltips": true,
+        "animation": "subtle",
+        "courseid": 2,
+        "selectedsectionid": 11,
+        "canviewhidden": true,
         "all_sections": [
-            {"body": true, "url": "#", "namesection": "1", "sectionname": "Unit 1", "selected": true, "bg": "#0f6cbf", "fg": "#ffffff",
-             "text_section": "Group A"},
-            {"body": true, "url": "#", "namesection": "2", "sectionname": "Unit 2", "bg": "#e9ecef", "fg": "#1d2125"},
-            {"body": true, "url": "#", "namesection": "3", "sectionname": "Unit 3", "ishidden": true}
+            {"id": 11, "body": true, "url": "#", "namesection": "1", "sectionname": "Unit 1", "selected": true, "bg": "#0f6cbf",
+             "fg": "#ffffff", "text_section": "Group A"},
+            {"id": 12, "body": true, "url": "#", "namesection": "2", "sectionname": "Unit 2", "bg": "#e9ecef", "fg": "#1d2125"},
+            {"id": 13, "body": true, "url": "#", "namesection": "3", "sectionname": "Unit 3", "ishidden": true}
         ],
         "title": "Course title example",
             "hasnavigation": true,
@@ -186,29 +192,35 @@
             {{/ format_buttons/local/content/section }}
         {{/initialsection}}
         {{!btms}}
-        <li class="format-buttons-navitem" data-region="format-buttons-nav">
-            <nav class="format-buttons-nav format-buttons-{{form_btn}}" aria-label="{{#str}} sections {{/str}}">
+        <li class="format-buttons-navitem" data-region="format-buttons-nav" data-selectedsectionid="{{selectedsectionid}}">
+            {{#bootstrapcss}}
+                <link rel="stylesheet" href="{{bootstrapcss}}">
+            {{/bootstrapcss}}
+            {{#transitionscss}}
+                <link rel="stylesheet" href="{{transitionscss}}">
+            {{/transitionscss}}
+            <nav class="format-buttons-nav format-buttons-{{form_btn}}{{#animation}} format-buttons-animated format-buttons-anim-{{animation}}{{/animation}}"
+                 data-labelmode="{{labelmode}}" aria-label="{{#str}} sections {{/str}}">
                 {{#all_sections}}
                     {{#body}}
                         {{#text_section}}
                             <div class="format-buttons-grouptitle fw-bold">{{{text_section}}}</div>
                         {{/text_section}}
-                        <a href="{{{url}}}"
-                           class="format-buttons-btn btn fw-bold{{#selected}} is-selected{{/selected}}{{#ishidden}} is-hidden{{/ishidden}}{{#disabled}} disabled{{/disabled}}"
-                           title="{{sectionname}}{{#ishidden}} ({{#str}} hiddenfromstudents {{/str}}){{/ishidden}}"
-                           {{#selected}}aria-current="true"{{/selected}}
-                           {{#disabled}}aria-disabled="true" tabindex="-1"{{/disabled}}
-                           style="{{#bg}}--format-buttons-bg: {{bg}};{{/bg}}{{#fg}} --format-buttons-color: {{fg}};{{/fg}}">
-                            <span aria-hidden="true">{{namesection}}</span>
-                            <span class="visually-hidden">{{sectionname}}{{#ishidden}} ({{#str}} hiddenfromstudents {{/str}}){{/ishidden}}</span>
-                            {{#ishidden}}<i class="fa fa-eye-slash format-buttons-hiddenicon" aria-hidden="true"></i>{{/ishidden}}
-                        </a>
+                        {{> format_buttons/local/button }}
                     {{/body}}
                 {{/all_sections}}
+                {{#customiseinline}}
+                    <a href="#" class="format-buttons-customise btn btn-outline-secondary btn-sm" data-action="format-buttons-customise">
+                        <i class="fa fa-paintbrush" aria-hidden="true"></i> {{#str}} customise, format_buttons {{/str}}
+                    </a>
+                {{/customiseinline}}
             </nav>
             {{#image_init_sectios}}
                 <img src="{{{image_init_sectios}}}" class="format-buttons-image img-fluid w-100 rounded my-3" alt="">
             {{/image_init_sectios}}
+            {{#sectionheader}}
+                {{> format_buttons/local/sectionheader }}
+            {{/sectionheader}}
         </li>
         {{! end btms}}
         {{#sections}}
@@ -239,7 +251,16 @@
 {{/sectionselector}}
 
 {{#js}}
-    require(['core_courseformat/local/content'], function(component) {
-    component.init('#page', {}, {{sectionreturn}});
+    {{! The page displays one section at a time, so the format component reloads it when the section list changes. }}
+    require(['format_buttons/local/content'], function(component) {
+        component.init('#page', {}, null, null);
     });
+    require(['format_buttons/local/effects'], function(effects) {
+        effects.init('#course-format-{{uniqid}} .format-buttons-nav');
+    });
+    {{#cancustomise}}
+    require(['format_buttons/local/customise'], function(customise) {
+        customise.init({{courseid}}, {{#autocustomise}}true{{/autocustomise}}{{^autocustomise}}false{{/autocustomise}});
+    });
+    {{/cancustomise}}
 {{/js}}
