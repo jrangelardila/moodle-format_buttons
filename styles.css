@@ -35,15 +35,37 @@
     display: flex;
     flex-wrap: wrap;
     align-items: center;
+    justify-content: center;
     gap: 0.625rem;
     margin: 1rem 0;
 }
 
-/* Title of a group of sections: starts a new row of buttons. */
+/* Groups of sections: the title on the left of its buttons, and the groups share the row while they fit. */
+.format-buttons-nav .format-buttons-group {
+    display: flex;
+    align-items: center;
+    gap: 0.625rem;
+    min-width: 0;
+}
+
+.format-buttons-nav .format-buttons-group + .format-buttons-group {
+    margin-left: 1rem;
+}
+
+.format-buttons-nav .format-buttons-groupbuttons {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.625rem;
+}
+
 .format-buttons-nav .format-buttons-grouptitle {
-    flex-basis: 100%;
-    margin-top: 0.5rem;
-    color: var(--bs-body-color);
+    max-width: 7rem;
+    font-size: 1rem;
+    line-height: 1.2;
+    color: var(--bs-secondary-color);
+    text-align: right;
+    overflow-wrap: break-word;
 }
 
 .format-buttons-nav .format-buttons-btn {
@@ -251,43 +273,6 @@
     align-self: center;
 }
 
-/* Header of the selected section. */
-.format-buttons-sectionheader {
-    --format-buttons-accent: var(--bs-primary);
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.75rem 1rem;
-    padding: 0.75rem 1rem;
-    margin-bottom: 1rem;
-    background-color: var(--bs-tertiary-bg);
-    border-left: 0.35rem solid var(--format-buttons-accent);
-    border-radius: var(--bs-border-radius);
-}
-
-.format-buttons-sectionheader .format-buttons-disc {
-    min-width: 2.75rem;
-    min-height: 2.75rem;
-    font-size: 1.25rem;
-}
-
-.format-buttons-sectionheader .format-buttons-sectionname {
-    margin: 0;
-    font-size: 1.35rem;
-    font-weight: 700;
-    overflow-wrap: anywhere;
-}
-
-.format-buttons-sectionheader .format-buttons-progress {
-    flex: 1 1 12rem;
-    max-width: 20rem;
-    margin-left: auto;
-}
-
-.format-buttons-sectionheader .progress-bar {
-    background-color: var(--format-buttons-accent);
-}
-
 /* Previous and next sections as cards. */
 .format-buttons-pager {
     display: flex;
@@ -340,6 +325,9 @@
     --bs-link-color-rgb: var(--format-buttons-accent-text-rgb);
     --bs-link-hover-color: var(--format-buttons-accent-text);
     --bs-link-hover-color-rgb: var(--format-buttons-accent-text-rgb);
+}
+
+.format-buttons-tinted:not(.format-buttons-hashero):not(.current) {
     border-top: 0.25rem solid var(--format-buttons-accent);
     border-radius: var(--bs-border-radius);
 }
@@ -361,6 +349,203 @@
     --bs-btn-active-color: var(--format-buttons-accent-fg);
     --bs-btn-active-bg: color-mix(in srgb, var(--format-buttons-accent) 75%, #000);
     --bs-btn-active-border-color: color-mix(in srgb, var(--format-buttons-accent) 75%, #000);
+}
+
+/* Highlighted section (marked by the teacher): a frame in its colour on the top and right sides. */
+.format-buttons-section.current {
+    border-top: 0.3rem solid var(--format-buttons-accent, var(--bs-primary));
+    border-right: 0.3rem solid var(--format-buttons-accent, var(--bs-primary));
+    border-left-color: transparent;
+    border-radius: 1rem;
+    box-shadow: 0.5rem -0.25rem 1.5rem -1rem rgba(var(--format-buttons-accent-rgb, var(--bs-primary-rgb)), 0.6);
+}
+
+/* The frame replaces the line the theme draws on the left of the highlighted section. */
+.format-buttons-section.current > .section-item::before {
+    display: none;
+}
+
+/* Section header (title_section_view): the title with the button, position and progress, in the section colour. */
+.format-buttons-hashero > .section-item > .course-section-header {
+    --fb-hero: var(--format-buttons-accent, var(--bs-primary));
+    --fb-hero-fg: var(--format-buttons-accent-fg, #fff);
+    position: relative;
+    isolation: isolate;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 1.25rem 1rem 1.25rem 1.5rem;
+    margin-bottom: 1.25rem;
+    color: var(--fb-hero-fg);
+    background:
+        radial-gradient(120% 160% at 100% 0%, color-mix(in srgb, var(--fb-hero-fg) 16%, transparent) 0, transparent 55%),
+        linear-gradient(135deg, var(--fb-hero) 0%, color-mix(in srgb, var(--fb-hero) 70%, #000) 100%);
+    border: 1px solid color-mix(in srgb, var(--fb-hero-fg) 10%, transparent);
+    border-radius: 1rem;
+    box-shadow: 0 1rem 2rem -1.25rem color-mix(in srgb, var(--fb-hero) 80%, transparent);
+}
+
+.format-buttons-hero {
+    flex: 1 1 auto;
+    gap: 1rem;
+    min-width: 0;
+}
+
+/* Decoration: a ring and the section number, clipped to the header. */
+.format-buttons-hero .format-buttons-hero-deco {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    overflow: hidden;
+    pointer-events: none;
+    border-radius: inherit;
+}
+
+.format-buttons-hero .format-buttons-hero-deco::before {
+    position: absolute;
+    top: -7rem;
+    right: -4rem;
+    width: 16rem;
+    height: 16rem;
+    content: "";
+    border: 2.5rem solid color-mix(in srgb, var(--fb-hero-fg) 7%, transparent);
+    border-radius: 50%;
+}
+
+.format-buttons-hero .format-buttons-hero-mark {
+    position: absolute;
+    right: 1.5rem;
+    bottom: -2rem;
+    font-size: 8rem;
+    font-weight: 800;
+    line-height: 1;
+    color: var(--fb-hero-fg);
+    letter-spacing: -0.05em;
+    opacity: 0.08;
+}
+
+.format-buttons-hero .format-buttons-disc {
+    min-width: 3.5rem;
+    min-height: 3.5rem;
+    font-size: 1.5rem;
+    color: var(--fb-hero);
+    background-color: var(--fb-hero-fg);
+    box-shadow: 0 0 0 0.35rem color-mix(in srgb, var(--fb-hero-fg) 22%, transparent);
+}
+
+.format-buttons-hero .format-buttons-hero-text {
+    flex: 1 1 12rem;
+    min-width: 0;
+}
+
+.format-buttons-hero .format-buttons-hero-kicker {
+    margin-bottom: 0.15rem;
+    font-size: 0.75rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    opacity: 0.85;
+}
+
+.format-buttons-hero .sectionname {
+    font-size: clamp(1.35rem, 1rem + 1.2vw, 2rem);
+    font-weight: 800;
+    line-height: 1.15;
+    color: inherit;
+    letter-spacing: -0.01em;
+    overflow-wrap: break-word;
+    hyphens: auto;
+}
+
+.course-section.format-buttons-hashero .format-buttons-hero .sectionname > a,
+.format-buttons-hero .sectionname a,
+.format-buttons-hero .sectionname .quickediticon {
+    color: inherit;
+    text-decoration: none;
+}
+
+.format-buttons-hero .sectionname input {
+    color: var(--bs-body-color);
+}
+
+/* Progress of the student: a ring, and the activities for the others. */
+.format-buttons-hero .format-buttons-hero-progress {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    margin-left: auto;
+}
+
+.format-buttons-hero .format-buttons-hero-ring {
+    position: relative;
+    display: grid;
+    flex-shrink: 0;
+    place-items: center;
+    width: 3.5rem;
+    height: 3.5rem;
+    font-size: 0.8rem;
+    font-weight: 800;
+}
+
+.format-buttons-hero .format-buttons-hero-ring::before {
+    position: absolute;
+    inset: 0;
+    content: "";
+    background: conic-gradient(var(--fb-hero-fg) calc(var(--fb-p, 0) * 1%), color-mix(in srgb, var(--fb-hero-fg) 22%, transparent) 0);
+    border-radius: 50%;
+    mask: radial-gradient(farthest-side, transparent calc(100% - 0.4rem), #000 calc(100% - 0.4rem + 1px));
+}
+
+.format-buttons-hero .format-buttons-hero-meta {
+    max-width: 9rem;
+    font-size: 0.8rem;
+    line-height: 1.25;
+    opacity: 0.9;
+}
+
+.format-buttons-hero .format-buttons-hero-chip {
+    padding: 0.35rem 0.8rem;
+    margin-left: auto;
+    font-size: 0.8rem;
+    font-weight: 600;
+    white-space: nowrap;
+    background-color: color-mix(in srgb, var(--fb-hero-fg) 16%, transparent);
+    border-radius: 50rem;
+}
+
+/* Section menu and badges on the colour. */
+.format-buttons-hashero > .section-item > .course-section-header .section-actions .btn-icon,
+.format-buttons-hashero > .section-item > .course-section-header .section-actions .dropdown-toggle {
+    color: var(--fb-hero-fg);
+}
+
+@media (max-width: 575.98px) {
+    .format-buttons-hashero > .section-item > .course-section-header {
+        flex-wrap: wrap;
+        padding: 1rem;
+    }
+
+    /* The header takes the row; the badges and the menu go below it. */
+    .format-buttons-hero {
+        flex-basis: 100%;
+        flex-wrap: wrap;
+        gap: 0.75rem;
+    }
+
+    .format-buttons-hero .format-buttons-disc {
+        min-width: 2.75rem;
+        min-height: 2.75rem;
+        font-size: 1.2rem;
+    }
+
+    .format-buttons-hero .format-buttons-hero-progress,
+    .format-buttons-hero .format-buttons-hero-chip {
+        margin-left: 0;
+    }
+
+    .format-buttons-hero .format-buttons-hero-mark {
+        font-size: 5rem;
+        bottom: -1.25rem;
+    }
 }
 
 /* Icon picker and form fields. */
@@ -459,9 +644,117 @@
     .format-buttons-anim-lively .format-buttons-btn.is-rippling::after {
         animation: format-buttons-ripple 0.5s ease-out;
     }
+}
 
-    .format-buttons-animated .format-buttons-sectionheader {
-        animation: format-buttons-in 0.4s ease-out 0.15s backwards;
+/* Header and activities of the displayed section (btn_animation), only for users who accept motion. */
+@property --fb-v {
+    syntax: "<number>";
+    inherits: false;
+    initial-value: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .format-buttons-reveal.format-buttons-hashero > .section-item > .course-section-header {
+        animation: format-buttons-rise 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+    }
+
+    .format-buttons-reveal .format-buttons-hero .format-buttons-disc {
+        animation: format-buttons-pop 0.55s cubic-bezier(0.34, 1.56, 0.64, 1) 0.15s backwards;
+    }
+
+    .format-buttons-reveal .format-buttons-hero .format-buttons-hero-kicker {
+        animation: format-buttons-rise 0.5s ease-out 0.2s backwards;
+    }
+
+    .format-buttons-reveal .format-buttons-hero .sectionname {
+        animation: format-buttons-rise 0.5s ease-out 0.28s backwards;
+    }
+
+    .format-buttons-reveal .format-buttons-hero .format-buttons-hero-mark {
+        animation: format-buttons-slide 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) 0.1s backwards;
+    }
+
+    .format-buttons-reveal .format-buttons-hero .format-buttons-hero-ring::before {
+        background: conic-gradient(var(--fb-hero-fg) calc(var(--fb-v) * 1%), color-mix(in srgb, var(--fb-hero-fg) 22%, transparent) 0);
+        animation: format-buttons-ring 1.2s cubic-bezier(0.2, 0.8, 0.2, 1) 0.35s both;
+    }
+
+    /* Lively: a light sweeps the header once. */
+    .format-buttons-reveal-lively .format-buttons-hero .format-buttons-hero-deco::after {
+        position: absolute;
+        inset: 0;
+        content: "";
+        background: linear-gradient(105deg, transparent 35%, color-mix(in srgb, var(--fb-hero-fg) 22%, transparent) 50%, transparent 65%);
+        transform: translateX(-100%);
+        animation: format-buttons-sweep 1.4s ease-in-out 0.5s;
+    }
+
+    /* Activities appear as they scroll into view (the JS marks them as pending first). */
+    .format-buttons-reveal [data-for="cmitem"] {
+        transition: opacity 0.5s ease-out, transform 0.6s cubic-bezier(0.2, 0.8, 0.2, 1);
+        transition-delay: calc(var(--fb-d, 0) * 70ms);
+    }
+
+    .format-buttons-reveal [data-for="cmitem"].fb-pending {
+        opacity: 0;
+        transform: translateY(1rem);
+    }
+
+    .format-buttons-reveal-lively [data-for="cmitem"].fb-pending {
+        transform: translateY(1.5rem) scale(0.97);
+    }
+
+    .format-buttons-reveal .activity-item {
+        transition: box-shadow 0.2s ease-out, background-color 0.2s ease-out;
+    }
+
+    .format-buttons-reveal .activity-item:hover {
+        background-color: rgba(var(--format-buttons-accent-rgb, var(--bs-primary-rgb)), 0.04);
+        box-shadow: 0 0.5rem 1.25rem -0.5rem rgba(0, 0, 0, 0.15);
+    }
+
+    .format-buttons-reveal-lively .activity-item .activityiconcontainer {
+        transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .format-buttons-reveal-lively .activity-item:hover .activityiconcontainer {
+        transform: scale(1.1) rotate(-4deg);
+    }
+}
+
+@keyframes format-buttons-rise {
+    from {
+        opacity: 0;
+        transform: translateY(0.75rem);
+    }
+}
+
+@keyframes format-buttons-pop {
+    from {
+        opacity: 0;
+        transform: scale(0.4);
+    }
+}
+
+@keyframes format-buttons-slide {
+    from {
+        opacity: 0;
+        transform: translateX(3rem);
+    }
+}
+
+@keyframes format-buttons-ring {
+    from {
+        --fb-v: 0;
+    }
+    to {
+        --fb-v: var(--fb-p, 0);
+    }
+}
+
+@keyframes format-buttons-sweep {
+    to {
+        transform: translateX(100%);
     }
 }
 
@@ -510,6 +803,14 @@
     .format-buttons-nav .format-buttons-btn:hover,
     .format-buttons-nav .format-buttons-btn:focus-visible,
     .format-buttons-pager .format-buttons-pagecard:hover {
+        transform: none;
+    }
+}
+
+/* Printed pages show every activity. */
+@media print {
+    .format-buttons-reveal [data-for="cmitem"].fb-pending {
+        opacity: 1;
         transform: none;
     }
 }

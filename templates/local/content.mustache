@@ -119,11 +119,14 @@
         "courseid": 2,
         "selectedsectionid": 11,
         "canviewhidden": true,
-        "all_sections": [
-            {"id": 11, "body": true, "url": "#", "namesection": "1", "sectionname": "Unit 1", "selected": true, "bg": "#0f6cbf",
-             "fg": "#ffffff", "text_section": "Group A"},
-            {"id": 12, "body": true, "url": "#", "namesection": "2", "sectionname": "Unit 2", "bg": "#e9ecef", "fg": "#1d2125"},
-            {"id": 13, "body": true, "url": "#", "namesection": "3", "sectionname": "Unit 3", "ishidden": true}
+        "groups": [
+            {"grouped": true, "grouptitle": "Group A", "buttons": [
+                {"id": 11, "url": "#", "namesection": "1", "sectionname": "Unit 1", "selected": true, "bg": "#0f6cbf", "fg": "#ffffff"},
+                {"id": 12, "url": "#", "namesection": "2", "sectionname": "Unit 2", "bg": "#e9ecef", "fg": "#1d2125"}
+            ]},
+            {"grouped": false, "buttons": [
+                {"id": 13, "url": "#", "namesection": "3", "sectionname": "Unit 3", "ishidden": true}
+            ]}
         ],
         "title": "Course title example",
             "hasnavigation": true,
@@ -191,7 +194,7 @@
                 {{> format_buttons/local/content/section }}
             {{/ format_buttons/local/content/section }}
         {{/initialsection}}
-        {{!btms}}
+        {{! Image and buttons of the sections. }}
         <li class="format-buttons-navitem" data-region="format-buttons-nav" data-selectedsectionid="{{selectedsectionid}}">
             {{#bootstrapcss}}
                 <link rel="stylesheet" href="{{bootstrapcss}}">
@@ -199,30 +202,32 @@
             {{#transitionscss}}
                 <link rel="stylesheet" href="{{transitionscss}}">
             {{/transitionscss}}
+            {{! The image for the sections goes right above the buttons. }}
+            {{#image_init_sectios}}
+                <img src="{{{image_init_sectios}}}" class="format-buttons-image img-fluid w-100 rounded mt-2 mb-3" alt="">
+            {{/image_init_sectios}}
             <nav class="format-buttons-nav format-buttons-{{form_btn}}{{#animation}} format-buttons-animated format-buttons-anim-{{animation}}{{/animation}}"
                  data-labelmode="{{labelmode}}" aria-label="{{#str}} sections {{/str}}">
-                {{#all_sections}}
-                    {{#body}}
-                        {{#text_section}}
-                            <div class="format-buttons-grouptitle fw-bold">{{{text_section}}}</div>
-                        {{/text_section}}
-                        {{> format_buttons/local/button }}
-                    {{/body}}
-                {{/all_sections}}
+                {{#groups}}
+                    {{! A group keeps its title and buttons together; groups share the row while they fit. }}
+                    <div class="format-buttons-group{{#grouped}} is-grouped{{/grouped}}"{{#grouptitle}} role="group" aria-label="{{grouptitle}}"{{/grouptitle}}>
+                        {{#grouptitle}}
+                            <div class="format-buttons-grouptitle" aria-hidden="true">{{{grouptitle}}}</div>
+                        {{/grouptitle}}
+                        <div class="format-buttons-groupbuttons">
+                            {{#buttons}}
+                                {{> format_buttons/local/button }}
+                            {{/buttons}}
+                        </div>
+                    </div>
+                {{/groups}}
                 {{#customiseinline}}
                     <a href="#" class="format-buttons-customise btn btn-outline-secondary btn-sm" data-action="format-buttons-customise">
                         <i class="fa fa-paintbrush" aria-hidden="true"></i> {{#str}} customise, format_buttons {{/str}}
                     </a>
                 {{/customiseinline}}
             </nav>
-            {{#image_init_sectios}}
-                <img src="{{{image_init_sectios}}}" class="format-buttons-image img-fluid w-100 rounded my-3" alt="">
-            {{/image_init_sectios}}
-            {{#sectionheader}}
-                {{> format_buttons/local/sectionheader }}
-            {{/sectionheader}}
         </li>
-        {{! end btms}}
         {{#sections}}
             {{$ format_buttons/local/content/section }}
                 {{> format_buttons/local/content/section }}
@@ -257,6 +262,7 @@
     });
     require(['format_buttons/local/effects'], function(effects) {
         effects.init('#course-format-{{uniqid}} .format-buttons-nav');
+        effects.reveal('#course-format-{{uniqid}} .format-buttons-reveal');
     });
     {{#cancustomise}}
     require(['format_buttons/local/customise'], function(customise) {

@@ -37,7 +37,7 @@ use format_topics\output\courseformat\content\section\controlmenu as controlmenu
 class controlmenu extends controlmenu_format_topics
 {
     /**
-     * Get mustache name
+     * Template of the section menu.
      *
      * @param \renderer_base $renderer
      * @return string
@@ -48,7 +48,7 @@ class controlmenu extends controlmenu_format_topics
     }
 
     /**
-     * Items to the controlmenu
+     * Items of the section menu: those of core plus Highlight.
      *
      * @return array
      * @throws \coding_exception
@@ -62,6 +62,10 @@ class controlmenu extends controlmenu_format_topics
 
         if (!$this->section->is_orphan()) {
             $controls['edit'] = $this->get_section_edit_item();
+            // Highlight, as in the Topics format: the highlighted section gets a frame in its colour.
+            if ($this->section->sectionnum && has_capability('moodle/course:setcurrentsection', $this->coursecontext)) {
+                $controls['highlight'] = $this->get_section_highlight_item();
+            }
             $controls['duplicate'] = $this->get_section_duplicate_item();
             $controls['visibility'] = $this->get_section_visibility_item();
             $controls['movesection'] = $this->get_section_movesection_item();
@@ -74,8 +78,9 @@ class controlmenu extends controlmenu_format_topics
     }
 
     /**
-     * Takes from parent class
+     * Link to the section page, except on that page.
      *
+     * @return link|null
      * @throws moodle_exception
      * @throws \coding_exception
      */

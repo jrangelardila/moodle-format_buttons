@@ -59,3 +59,33 @@ export const init = (selector) => {
         }
     });
 };
+
+/**
+ * Shows the activities of the sections with an entrance as they scroll into view.
+ *
+ * Only the items present now are hidden first, so items added later (completion updates) always show.
+ *
+ * @param {String} selector Sections with the entrance (format-buttons-reveal).
+ */
+export const reveal = (selector) => {
+    if (!('IntersectionObserver' in window) || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        return;
+    }
+    const items = [...document.querySelectorAll(`${selector} [data-for="cmitem"]`)].filter((item) => !item.dataset.fbReveal);
+    if (!items.length) {
+        return;
+    }
+    const observer = new IntersectionObserver((entries) => {
+        // Items that enter together appear one after another.
+        entries.filter((entry) => entry.isIntersecting).forEach((entry, index) => {
+            entry.target.style.setProperty('--fb-d', Math.min(index, 8));
+            entry.target.classList.remove('fb-pending');
+            observer.unobserve(entry.target);
+        });
+    }, {rootMargin: '0px 0px -5% 0px', threshold: 0.05});
+    items.forEach((item) => {
+        item.dataset.fbReveal = 1;
+        item.classList.add('fb-pending');
+        observer.observe(item);
+    });
+};

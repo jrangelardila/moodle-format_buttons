@@ -42,12 +42,11 @@ use stdClass;
 class content extends content_base
 {
     /**
-     * All sections
-     * @var
+     * @var stdClass[] Buttons of the sections, in course order (section 0 included).
      */
     private $array_sections;
     /**
-     * @var string
+     * @var string Shape of the buttons: rounded or square.
      */
     private $form_btn;
     /**
@@ -60,6 +59,9 @@ class content extends content_base
      * section, or the parent section when a subsection is displayed.
      */
     private $button_section;
+
+    /** @var self[] Content of the courses built in this request, for the section headers. */
+    private static array $instances = [];
 
     /**
      * Loads the sections of the course and the section to display.
@@ -77,7 +79,7 @@ class content extends content_base
         $this->sectionselectorclass = 'format_buttons\\output\\courseformat\\content\\sectionselector';
         $this->sectionnavigationclass = 'format_buttons\\output\\courseformat\\content\\sectionnavigation';
 
-        //rounded btns
+        // Any value other than rounded gives square buttons.
         $this->form_btn = match ($format->get_course()->selectform) {
             'rounded' => 'rounded',
             default => 'square',
@@ -93,6 +95,7 @@ class content extends content_base
             }
         }
         $this->set_array_sections();
+        self::$instances[self::instance_key($format)] = $this;
     }
 
     /**
@@ -147,7 +150,7 @@ class content extends content_base
     }
 
     /**
-     * Get template
+     * Template of the course content.
      *
      * @param \renderer_base $renderer
      * @return string
@@ -158,7 +161,7 @@ class content extends content_base
     }
 
     /**
-     * Export data for template
+     * Exports the buttons, the displayed section and the section navigation.
      *
      * @param \renderer_base $output
      * @return object
@@ -166,7 +169,13 @@ class content extends content_base
      */
     public function export_for_template(\renderer_base $output)
     {
+        global $PAGE;
         $format = $this->format;
+        if ($format->show_editor()) {
+            // Highlight and unhighlight from the section menu without reloading, as in the Topics format.
+            $PAGE->requires->js_call_amd('format_topics/mutations', 'init');
+            $PAGE->requires->js_call_amd('format_topics/section', 'init');
+        }
         $modinfo = $format->get_modinfo();
         // The displayed section is rendered as in the course page (with its collapse toggle and its full menu), not
         // as the single section page of core.
@@ -181,11 +190,11 @@ class content extends content_base
         $labelmode = in_array($course->btn_labelmode ?? '', ['number_name', 'name']) ? $course->btn_labelmode : 'number';
 
         $data = (object)[
-            'title' => $format->page_title(), // This method should be in the course_format class.
+            'title' => $format->page_title(),
             'initialsection' => $this->get_initialsection($output),
             'sections' => $exportsection ? [$exportsection] : [],
             'format' => $format->get_format(),
-            'all_sections' => $this->array_sections,
+            'groups' => $this->export_groups(),
             // Shape of the buttons (rounded or square); the colours are validated per button in set_array_sections().
             'form_btn' => $this->form_btn,
             // Id of the displayed section, so the page can follow it when the sections change (amd local/content).
@@ -216,10 +225,6 @@ class content extends content_base
             $data->customiseinline = $format->show_editor();
             $data->autocustomise = optional_param('fbcustomise', 0, PARAM_BOOL);
         }
-        if (!empty($course->btn_sectionheader) && $this->button_section !== null) {
-            $data->sectionheader = $this->export_section_header();
-        }
-
         if ($this->hasaddsection) {
             $addsection = new $this->addsectionclass($format);
             $data->numsections = $addsection->export_for_template($output);
@@ -229,7 +234,7 @@ class content extends content_base
             $bulkedittools = new $this->bulkedittoolsclass($format);
             $data->bulkedittools = $bulkedittools->export_for_template($output);
         }
-        //If there is a img to init sections, return data
+        // Image shown above the buttons (plugin setting image_sections).
         $file_setting = get_config('format_buttons', 'image_sections');
         if ($file_setting != "") {
             $data->image_init_sectios = $this->get_content_file('format_buttons_file', $file_setting);
@@ -240,7 +245,7 @@ class content extends content_base
             $data->sectionnavigation = $sectionnavigation->export_for_template($output);
             $sectionselector = new $this->sectionselectorclass($format, $sectionnavigation);
             $data->sectionselector = $sectionselector->export_for_template($output);
-            if (!empty($course->btn_sectionheader)) {
+            if (!empty($course->title_section_view)) {
                 // Previous and next sections as cards, with their button label or icon.
                 $selector = $data->sectionselector;
                 $selector->cards = true;
@@ -258,7 +263,7 @@ class content extends content_base
     }
 
     /**
-     * Use in reemplace to export_sections
+     * The section displayed below the buttons, instead of the list of sections of core.
      *
      * @param \renderer_base $output
      * @return stdClass|null The selected section, or null when the user cannot open any section.
@@ -282,9 +287,9 @@ class content extends content_base
     }
 
     /**
-     * Return section 0
+     * Section 0, when it is displayed above the buttons.
      *
-     * @param $output
+     * @param \renderer_base $output
      * @return mixed
      * @throws \core\exception\coding_exception
      * @throws \moodle_exception
@@ -307,7 +312,7 @@ class content extends content_base
     }
 
     /**
-     * Set array sections
+     * Builds the buttons of the sections: numbering, groups, colours and labels.
      *
      * @throws moodle_exception
      * @throws \coding_exception
@@ -332,7 +337,7 @@ class content extends content_base
             if ($section->sectionnum != 0 || $course->section_zero_ubication) {
                 $info->body = true;
             }
-            //Ad class selected
+            // Button of the displayed section.
             if ($this->button_section !== null && (int) $section->sectionnum === $this->button_section) {
                 $info->selected = true;
             }
@@ -378,7 +383,7 @@ class content extends content_base
                 $array_sections = $this->roman_numbers($array_sections);
                 break;
             default:
-                //default
+                // Numbers: the section number is already set.
                 break;
         }
 
@@ -421,6 +426,32 @@ class content extends content_base
     }
 
     /**
+     * The buttons split in their groups, in order. Buttons outside a group make a group without title.
+     *
+     * @return array
+     */
+    private function export_groups(): array {
+        $groups = [];
+        $current = null;
+        foreach ($this->array_sections as $info) {
+            if (empty($info->body)) {
+                continue;
+            }
+            $key = $info->groupindex ?? 0;
+            if (!$current || $current->key !== $key) {
+                $current = (object) ['key' => $key, 'buttons' => [], 'grouped' => $key !== 0];
+                $groups[] = $current;
+            }
+            if (!empty($info->text_section)) {
+                // Named so the template does not take the page title for untitled groups.
+                $current->grouptitle = $info->text_section;
+            }
+            $current->buttons[] = $info;
+        }
+        return $groups;
+    }
+
+    /**
      * A colour set in the course or plugin settings, if it is a valid CSS colour.
      *
      * The values are typed by teachers and go into a style attribute, so anything that is not a plain colour
@@ -449,28 +480,51 @@ class content extends content_base
     }
 
     /**
-     * Header of the selected section: position, name, icon and completion progress.
+     * The content of a course, built once per request (the section headers need its buttons).
      *
-     * @return stdClass|null
+     * @param course_format $format
+     * @return self
      */
-    private function export_section_header(): ?stdClass {
+    public static function instance(course_format $format): self {
+        return self::$instances[self::instance_key($format)] ?? new static($format);
+    }
+
+    /**
+     * Key of the content of a course in this request: the course and the revision of its cache.
+     *
+     * @param course_format $format
+     * @return string
+     */
+    private static function instance_key(course_format $format): string {
+        return $format->get_courseid() . ':' . ($format->get_course()->cacherev ?? 0);
+    }
+
+    /**
+     * Header of a section with a button: its button, position and progress, to show around the section title.
+     *
+     * @param \section_info $section
+     * @return stdClass|null Null when the section has no button.
+     */
+    public function export_hero(\section_info $section): ?stdClass {
         global $USER;
         $buttons = array_values(array_filter($this->array_sections, fn($info) => !empty($info->body)));
-        $button = $this->find_button($this->button_section);
+        $button = $this->find_button((int) $section->sectionnum);
         if (!$button) {
             return null;
         }
         $modinfo = $this->format->get_modinfo();
-        $section = $modinfo->get_section_info($this->selected_section);
+        $index = array_search($button, $buttons, true) + 1;
         $header = (object) [
             'button' => $button,
-            'name' => $this->format->get_section_name($section),
-            'position' => get_string('sectionof', 'format_buttons', (object) [
-                'index' => array_search($button, $buttons, true) + 1,
-                'total' => count($buttons),
-            ]),
-            'accent' => $button->accent ?? '',
+            'position' => get_string('sectionof', 'format_buttons', (object) ['index' => $index, 'total' => count($buttons)]),
+            'mark' => str_pad((string) $index, 2, '0', STR_PAD_LEFT),
         ];
+        // Activities the user can open (labels and other inline content have no page).
+        $cms = array_map(fn($cmid) => $modinfo->get_cm($cmid), $modinfo->get_sections()[$section->sectionnum] ?? []);
+        $cms = array_filter($cms, fn($cm) => $cm->uservisible && $cm->has_view());
+        if ($cms) {
+            $header->activities = get_string('sectionactivities', 'format_buttons', count($cms));
+        }
         // Completion of the activities of the displayed section, for students.
         $completion = new \completion_info($this->format->get_course());
         if ($completion->is_enabled() && $completion->is_tracked_user($USER->id)) {
@@ -487,6 +541,7 @@ class content extends content_base
                 }
             }
             if ($total) {
+                unset($header->activities);
                 $header->progress = (object) [
                     'complete' => $complete,
                     'total' => $total,
@@ -502,7 +557,7 @@ class content extends content_base
     }
 
     /**
-     * lowercase leter
+     * Numbers the buttons with lowercase letters (a, b, ..., z, aa).
      *
      * @param array $array_sections
      * @return array
@@ -523,7 +578,7 @@ class content extends content_base
     }
 
     /**
-     * Return sections in uppercase
+     * Numbers the buttons with uppercase letters (A, B, ..., Z, AA).
      *
      * @param array $array_sections
      * @return array
@@ -543,7 +598,7 @@ class content extends content_base
     }
 
     /**
-     * Return sections in roman numbers
+     * Numbers the buttons with roman numerals (I to C).
      *
      * @param array $array_sections
      * @return array
@@ -566,11 +621,13 @@ class content extends content_base
     }
 
     /**
-     * Groping sections
+     * Assigns the buttons to the groups of the course settings, in order after section 0.
      *
-     * @param $array_sections
-     * @param $course
-     * @return mixed
+     * Each group sets the group index, colour and title (on its first button) and numbers its buttons.
+     *
+     * @param stdClass[] $array_sections Buttons of the sections.
+     * @param stdClass $course Course with its format options.
+     * @return stdClass[]
      * @throws \dml_exception
      */
     public function agruping_sections($array_sections, $course)
@@ -591,13 +648,20 @@ class content extends content_base
                     $color = "group_colorfont" . ($i + 1);
                     $obj->color = $course->{$color};
 
+                    // Restart the numbering at the group (default) or continue that of the group before.
+                    $obj->restart = (bool) ($course->{'group_restart' . ($i + 1)} ?? true);
+
                     $atribute_sections[$i + 1] = $obj;
                 }
             }
         }
 
         $total_count_group = 0;
-        foreach ($atribute_sections as $atribute_section) {
+        $number = 0;
+        foreach ($atribute_sections as $groupindex => $atribute_section) {
+            if ($atribute_section->restart) {
+                $number = 0;
+            }
             $num_sections = $atribute_section->count;
             $count = 0;
             $zero = 0;
@@ -610,10 +674,16 @@ class content extends content_base
                     $count++;
                     if ($total_count_group >= $count) continue;
                     $count_first_btn_section++;
+                    $section->groupindex = $groupindex;
                     if ($atribute_section->color != "") {
                         $section->groupbg = $atribute_section->color;
                     }
-                    $section->namesection = $num_sections == 1 ? "..." : $this->get_namesection_for_btn($count - $total_count_group, $course);
+                    $number++;
+                    if ($num_sections == 1 && $atribute_section->restart) {
+                        $section->namesection = '...';
+                    } else {
+                        $section->namesection = $this->get_namesection_for_btn($number, $course);
+                    }
                     if ($atribute_section->title != "" && $count_first_btn_section == 1) {
                         $context = \context_course::instance($course->id);
                         $section->text_section = format_string($atribute_section->title, true, ['context' => $context]);
@@ -626,10 +696,10 @@ class content extends content_base
     }
 
     /**
-     * Convert leter in lowercase
+     * Letters for a zero-based position: 0 is the base letter, 26 is two letters.
      *
-     * @param $num
-     * @param $baseChar
+     * @param int $num Zero-based position.
+     * @param string $baseChar First letter ('a' or 'A').
      * @return string
      */
     private function convert_lowercase_letter($num, $baseChar)
@@ -645,9 +715,9 @@ class content extends content_base
     }
 
     /**
-     * Leter uppercase
+     * Uppercase letters for a zero-based position: 0 is A, 26 is AA.
      *
-     * @param $num
+     * @param int $num Zero-based position.
      * @return string
      */
     private function convert_uppercase_letter($num)
@@ -663,7 +733,7 @@ class content extends content_base
     }
 
     /**
-     * Get numbers in roman
+     * Roman numerals from 1 to 100, indexed by their value.
      *
      * @return string[]
      */
@@ -689,18 +759,18 @@ class content extends content_base
     }
 
     /**
-     * Return namesection for btn
+     * Label of the button at a position, in the numbering style of the course.
      *
-     * @param $count
-     * @param $course
-     * @return mixed|string
+     * @param int $count One-based position.
+     * @param stdClass $course Course with its format options.
+     * @return int|string
      */
     public function get_namesection_for_btn($count, $course)
     {
         $letters = '';
         switch ($course->selectoption) {
             case "number":
-                //If number its default
+                // Numbers: the position itself.
                 break;
             case 'leter_lowercase':
                 $count--;
@@ -723,7 +793,7 @@ class content extends content_base
                 $count = $this->get_numbers_in_roman()[$count];
                 break;
             default:
-                //If not option, Its default
+                // Unknown style: numbers.
                 break;
         }
         return $count;

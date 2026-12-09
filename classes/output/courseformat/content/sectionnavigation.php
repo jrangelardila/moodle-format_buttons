@@ -54,7 +54,7 @@ class sectionnavigation extends core_sectionnavigation
         $modinfo = $this->format->get_modinfo();
         $sections = $modinfo->get_section_info_all();
 
-        // FIXME: This is really evil and should by using the navigation API.
+        // Teachers can move to hidden sections.
         $canviewhidden = has_capability('moodle/course:viewhiddensections', $context, $USER);
 
         $data = (object)[

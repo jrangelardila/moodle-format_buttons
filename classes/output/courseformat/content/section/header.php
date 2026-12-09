@@ -35,7 +35,7 @@ use stdClass;
 class header extends class_header
 {
     /**
-     * Config to the sectioname
+     * Whether the course shows the section titles (title_section_view).
      *
      * @var bool
      */
@@ -56,7 +56,7 @@ class header extends class_header
     }
 
     /**
-     * export data for the template
+     * Exports the header, with the title hidden visually when the course hides the titles.
      *
      * @param \renderer_base $output
      * @return stdClass
@@ -69,19 +69,11 @@ class header extends class_header
         if (!$this->sectioname_return && !$this->format->show_editor()) {
             $data->hidetitle = true;
         }
-        // The section header above the buttons already shows the name of the displayed section.
-        $course = $this->format->get_course();
-        $section = $this->section;
-        $hasbutton = !$section->is_delegated() && ($section->sectionnum != 0 || !empty($course->section_zero_ubication));
-        if (!empty($course->btn_sectionheader) && !$this->format->show_editor() && $hasbutton) {
-            $data->hidetitle = true;
-        }
-
         return $data;
     }
 
     /**
-     * template name
+     * Template of the section header.
      *
      * @param \renderer_base $renderer
      * @return string

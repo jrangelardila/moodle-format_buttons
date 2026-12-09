@@ -37,7 +37,7 @@ use stdClass;
 class section extends section_base
 {
     /**
-     * Template name
+     * Template of the section.
      *
      * @param renderer_base $renderer
      * @return string
@@ -48,22 +48,50 @@ class section extends section_base
     }
 
     /**
-     * Adds the colour of the section, when the course colours the sections (btn_sectiontheme).
+     * Adds the colours of the section, its header (title_section_view) and its animation.
      *
      * @param \renderer_base $output
      * @return stdClass
      */
     public function export_for_template(\renderer_base $output): stdClass {
         $data = parent::export_for_template($output);
-        $colour = colours::normalise($this->section->btn_color ?? '');
-        if ($colour && !empty($this->format->get_course()->btn_sectiontheme) && !$this->section->is_delegated()) {
+        if ($this->section->is_delegated()) {
+            return $data;
+        }
+        $course = $this->format->get_course();
+        $own = colours::normalise($this->section->btn_color ?? '');
+
+        // Tint of the content (links, buttons) with the colour of the section.
+        if ($own && !empty($course->btn_sectiontheme)) {
             // Links need 4.5:1 on the light (white or grey cards) and the dark backgrounds.
-            $text = colours::readable_on($colour, colours::LIGHT_BG);
-            $dark = colours::readable_on($colour, colours::DARK_BG);
-            $data->tintstyle = "--format-buttons-accent: {$colour}; --format-buttons-accent-rgb: " . colours::rgb_list($colour)
-                . "; --format-buttons-accent-fg: " . colours::text_on($colour)
-                . "; --format-buttons-accent-text: {$text}; --format-buttons-accent-text-rgb: " . colours::rgb_list($text)
-                . "; --format-buttons-accent-dark: {$dark}; --format-buttons-accent-dark-rgb: " . colours::rgb_list($dark) . ';';
+            $text = colours::readable_on($own, colours::LIGHT_BG);
+            $dark = colours::readable_on($own, colours::DARK_BG);
+            $data->tinted = true;
+            $data->tintstyle = "--format-buttons-accent-text: {$text};"
+                . ' --format-buttons-accent-text-rgb: ' . colours::rgb_list($text) . ';'
+                . " --format-buttons-accent-dark: {$dark};"
+                . ' --format-buttons-accent-dark-rgb: ' . colours::rgb_list($dark) . ';';
+        }
+
+        // Accent of the header and of the highlighted frame: the section colour, else the colour of the buttons.
+        $accent = $own ?: colours::normalise($course->bgcolor ?? '');
+        if ($accent) {
+            $data->accentstyle = "--format-buttons-accent: {$accent}; --format-buttons-accent-rgb: " . colours::rgb_list($accent)
+                . '; --format-buttons-accent-fg: ' . colours::text_on($accent) . ';';
+        }
+
+        // Header with the button, position and progress, when the titles are shown (always in editing mode).
+        if (!empty($data->header) && (!empty($course->title_section_view) || $this->format->show_editor())) {
+            $hero = \format_buttons\output\courseformat\content::instance($this->format)->export_hero($this->section);
+            if ($hero) {
+                $data->header->hero = $hero;
+                $data->hashero = true;
+            }
+        }
+
+        // Entrance of the activities, as set for the buttons (CSS, off with reduced motion and in editing mode).
+        if (in_array($course->btn_animation ?? 'none', ['subtle', 'lively']) && !$this->format->show_editor()) {
+            $data->revealanimation = $course->btn_animation;
         }
         return $data;
     }

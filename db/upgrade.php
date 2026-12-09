@@ -51,5 +51,11 @@ function xmldb_format_buttons_upgrade($oldversion) {
         upgrade_plugin_savepoint(true, 2026120700, 'format', 'buttons');
     }
 
+    if ($oldversion < 2026120701) {
+        // The separate section header is gone: the section title itself shows it (title_section_view).
+        $DB->delete_records('course_format_options', ['format' => 'buttons', 'name' => 'btn_sectionheader']);
+        upgrade_plugin_savepoint(true, 2026120701, 'format', 'buttons');
+    }
+
     return true;
 }

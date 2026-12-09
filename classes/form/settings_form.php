@@ -33,7 +33,7 @@ use moodle_url;
 class settings_form extends dynamic_form {
     /** @var string[] Course options edited in the Appearance tab. */
     const APPEARANCE = ['selectform', 'selectoption', 'btn_labelmode', 'btn_iconnumber', 'btn_animation',
-        'btn_sectionheader', 'btn_sectiontheme', 'title_section_view', 'section_zero_ubication'];
+        'btn_sectiontheme', 'title_section_view', 'section_zero_ubication'];
 
     /** @var string[] Course colour options (free CSS colours, as before 2.0). */
     const COLOURS = ['bgcolor', 'colorfont', 'bgcolor_selected', 'fontcolor_selected'];
@@ -142,9 +142,11 @@ class settings_form extends dynamic_form {
         if ($maxgroups) {
             $mform->addElement('header', 'tab_groups', get_string('tab_groups', 'format_buttons'));
             for ($i = 1; $i <= $maxgroups; $i++) {
-                foreach (["group_sections{$i}", "group_title{$i}", "group_colorfont{$i}"] as $name) {
+                foreach (["group_sections{$i}", "group_title{$i}", "group_colorfont{$i}", "group_restart{$i}"] as $name) {
                     $this->add_option($name, $options[$name]);
-                    if ($name !== "group_sections{$i}") {
+                    if ($name === "group_restart{$i}") {
+                        $mform->setType($name, PARAM_INT);
+                    } else if ($name !== "group_sections{$i}") {
                         $mform->setType($name, PARAM_TEXT);
                     }
                 }

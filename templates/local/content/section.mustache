@@ -85,14 +85,17 @@
         "insertafter": true,
         "numsections": 42,
         "sitehome": false,
-        "highlightedlabel" : "Highlighted"
+        "highlightedlabel" : "Highlighted",
+        "hashero": true,
+        "accentstyle": "--format-buttons-accent: #0f6cbf; --format-buttons-accent-rgb: 15, 108, 191; --format-buttons-accent-fg: #ffffff;"
     }
 }}
 <li id="section-{{num}}"
-    class="section course-section main {{#onlysummary}} section-summary {{/onlysummary}} clearfix
+    class="section course-section format-buttons-section main {{#onlysummary}} section-summary {{/onlysummary}} clearfix
             {{#ishidden}} hidden {{/ishidden}} {{#iscurrent}}{{^displayonesection}} current {{/displayonesection}}{{/iscurrent}}
-            {{#isstealth}} orphaned {{/isstealth}}{{#tintstyle}} format-buttons-tinted{{/tintstyle}}"
-    {{#tintstyle}}style="{{tintstyle}}"{{/tintstyle}}
+            {{#isstealth}} orphaned {{/isstealth}}{{#tinted}} format-buttons-tinted{{/tinted}}{{#hashero}} format-buttons-hashero{{/hashero}}
+            {{#revealanimation}} format-buttons-reveal format-buttons-reveal-{{revealanimation}}{{/revealanimation}}"
+    {{#accentstyle}}style="{{accentstyle}}{{tintstyle}}"{{/accentstyle}}
     data-sectionid="{{num}}"
     data-sectionreturnnum="{{sectionreturnnum}}"
     data-for="section"

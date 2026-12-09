@@ -34,7 +34,6 @@ final class format_options_test extends \advanced_testcase {
         $course = $this->getDataGenerator()->create_course(['format' => 'buttons', 'numsections' => 3]);
         $options = course_get_format($course)->get_format_options();
         $this->assertSame('subtle', $options['btn_animation']);
-        $this->assertEquals(1, $options['btn_sectionheader']);
         $this->assertSame('number', $options['btn_labelmode']);
         $this->assertEquals(1, $options['btn_sectiontheme']);
     }
@@ -111,13 +110,65 @@ final class format_options_test extends \advanced_testcase {
         $format = course_get_format($course->id);
         $output = new \format_buttons\output\courseformat\content($format);
         $data = $output->export_for_template($PAGE->get_renderer('format_buttons'));
-        $button = $data->all_sections[1];
+        $button = $data->groups[0]->buttons[0];
         $this->assertSame('fbbi fbbi-book', $button->icon);
         $this->assertSame('#198754', $button->bg);
         $this->assertSame('1', (string) $button->badge);
         $this->assertNotEmpty($data->bootstrapcss);
         $this->assertSame('subtle', $data->animation);
-        $this->assertNotEmpty($data->sectionheader);
+        // The displayed section has the header with its button and position.
+        $hero = $data->sections[0]->header->hero;
+        $this->assertSame('fbbi fbbi-book', $hero->button->icon);
+        $this->assertSame(get_string('sectionof', 'format_buttons', (object) ['index' => 1, 'total' => 3]), $hero->position);
+    }
+
+    /**
+     * Groups keep their buttons together, with their title; the buttons after the groups go in a group without title.
+     */
+    public function test_groups(): void {
+        global $PAGE;
+        $this->resetAfterTest();
+        $this->setAdminUser();
+        set_config('max_groups', 3, 'format_buttons');
+        $course = $this->getDataGenerator()->create_course(['format' => 'buttons', 'numsections' => 6]);
+        course_get_format($course)->update_course_format_options(['group_sections1' => 2, 'group_title1' => 'First',
+            'group_sections2' => 3, 'group_title2' => 'Second']);
+
+        $PAGE->set_url('/course/view.php', ['id' => $course->id]);
+        $output = new \format_buttons\output\courseformat\content(course_get_format($course->id));
+        $groups = $output->export_for_template($PAGE->get_renderer('format_buttons'))->groups;
+        $this->assertCount(3, $groups);
+        $this->assertSame(['First', 'Second', null], array_map(fn($g) => $g->grouptitle ?? null, $groups));
+        $this->assertSame([2, 3, 1], array_map(fn($g) => count($g->buttons), $groups));
+        $this->assertSame([true, true, false], array_map(fn($g) => $g->grouped, $groups));
+    }
+
+    /**
+     * Each group restarts the numbering, unless set to continue that of the group before.
+     */
+    public function test_group_numbering(): void {
+        global $PAGE;
+        $this->resetAfterTest();
+        $this->setAdminUser();
+        set_config('max_groups', 3, 'format_buttons');
+        $PAGE->set_url('/');
+        $names = function (array $options) use ($PAGE): array {
+            $course = $this->getDataGenerator()->create_course(['format' => 'buttons', 'numsections' => 7]);
+            course_get_format($course)->update_course_format_options(
+                ['group_sections1' => 3, 'group_sections2' => 2, 'group_sections3' => 1] + $options);
+            $output = new \format_buttons\output\courseformat\content(course_get_format($course->id));
+            $groups = $output->export_for_template($PAGE->get_renderer('format_buttons'))->groups;
+            return array_map(fn($g) => array_map(fn($b) => (string) $b->namesection, $g->buttons), $groups);
+        };
+        // Default: every group from 1; a group of one section shows "...".
+        $this->assertSame([['1', '2', '3'], ['1', '2'], ['...'], ['7']], $names([]));
+        // Continue: the groups go on from the one before; a restart in between starts again.
+        $this->assertSame([['1', '2', '3'], ['4', '5'], ['6'], ['7']],
+            $names(['group_restart2' => 0, 'group_restart3' => 0]));
+        $this->assertSame([['1', '2', '3'], ['1', '2'], ['3'], ['7']], $names(['group_restart3' => 0]));
+        // Other numbering styles follow the same count.
+        $this->assertSame([['I', 'II', 'III'], ['IV', 'V'], ['...'], ['VII']],
+            $names(['group_restart2' => 0, 'selectoption' => 'roman_numbers']));
     }
 
     /**

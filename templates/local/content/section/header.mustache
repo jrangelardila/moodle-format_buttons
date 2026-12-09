@@ -29,7 +29,12 @@
         "sectionbulk": true,
         "editing": 0,
         "hidetitle": false,
-        "headinglevel": 3
+        "headinglevel": 3,
+        "hero": {
+            "button": {"namesection": "2", "bg": "#0f6cbf", "fg": "#ffffff"},
+            "position": "Section 2 of 8", "mark": "02",
+            "progress": {"complete": 2, "total": 5, "percent": 40, "text": "2 of 5 activities completed"}
+        }
     }
 }}
 {{#sectionbulk}}
@@ -52,7 +57,7 @@
     {{/sitehome}}
     {{^sitehome}}
         {{^displayonesection}}
-            <div class="d-flex align-items-center position-relative">
+            <div class="d-flex align-items-center{{^hero}} position-relative{{/hero}}{{#hero}} format-buttons-hero{{/hero}}">
                 {{^nocollapse}}
                 <a role="button"
                     data-bs-toggle="collapse"
@@ -75,10 +80,30 @@
                 </span>
                 </a>
                 {{/nocollapse}}
+                {{#hero}}
+                    {{! Decoration, clipped to the header without clipping the section menu. }}
+                    <span class="format-buttons-hero-deco" aria-hidden="true"><span class="format-buttons-hero-mark">{{mark}}</span></span>
+                    {{#button}}{{> format_buttons/local/disc }}{{/button}}
+                    <div class="format-buttons-hero-text">
+                        <div class="format-buttons-hero-kicker" data-for="format-buttons-position">{{position}}</div>
+                {{/hero}}
                 <h{{headinglevel}} class="h4 sectionname course-content-item d-flex align-self-stretch align-items-center mb-0{{#hidetitle}} visually-hidden{{/hidetitle}}"
                     id="sectionid-{{id}}-title" data-for="section_title" data-id="{{id}}" data-number="{{num}}">
                     {{{title}}}
                 </h{{headinglevel}}>
+                {{#hero}}
+                    </div>
+                    {{#progress}}
+                        <div class="format-buttons-hero-progress" role="progressbar" aria-label="{{text}}" aria-valuenow="{{complete}}"
+                            aria-valuemin="0" aria-valuemax="{{total}}" style="--fb-p: {{percent}};" title="{{text}}">
+                            <span class="format-buttons-hero-ring"><span>{{percent}}%</span></span>
+                            <span class="format-buttons-hero-meta">{{text}}</span>
+                        </div>
+                    {{/progress}}
+                    {{#activities}}
+                        <span class="format-buttons-hero-chip"><i class="fa fa-layer-group" aria-hidden="true"></i> {{activities}}</span>
+                    {{/activities}}
+                {{/hero}}
             </div>
         {{/displayonesection}}
     {{/sitehome}}

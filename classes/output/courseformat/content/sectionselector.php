@@ -52,10 +52,6 @@ class sectionselector extends core_sectionselector
     /**
      * Constructor.
      *
-     * In the current imeplementaiton the seciton selector is almost a variation of the section navigator
-     * but in the 4.0 this selector will be a kind of dropdown menu. When this happens the construct params
-     * will change.
-     *
      * @param course_format $format the course format
      * @param sectionnavigation $navigation the current section navigation
      */
@@ -83,11 +79,11 @@ class sectionselector extends core_sectionselector
 
         $this->sectionmenu[course_get_url($course)->out(false)] = get_string('maincoursepage');
 
-        // Add the section selector.
+        // Sections of the "Jump to" menu; the current one is disabled.
         $allsections = $modinfo->get_section_info_all();
         $disabledlink = $this->get_section_url($course, $allsections[$data->currentsection]);
         $sectionwithchildren = [];
-        // First get any section with chidren (easier to process later in a regular loop).
+        // Sections the user cannot open and subsections are not listed.
         foreach ($allsections as $section) {
             if (!$section->uservisible) {
                 unset($allsections[$section->sectionnum]);
@@ -97,7 +93,6 @@ class sectionselector extends core_sectionselector
             if ($sectiondelegated) {
                 unset($allsections[$section->sectionnum]);
                 $parentsection = $sectiondelegated->get_parent_section();
-                // If the section is delegated we need to get the parent section and add the section to the parent section array.
                if ($parentsection) {
                     $sectionwithchildren[$parentsection->sectionnum][] = $section;
                 }
@@ -106,14 +101,7 @@ class sectionselector extends core_sectionselector
 
         foreach ($allsections as $section) {
             $this->add_section_menu($format, $course, $section);
-            //Deleted subsections
-            /*
-            if (isset($sectionwithchildren[$section->sectionnum])) {
-                foreach ($sectionwithchildren[$section->sectionnum] as $subsection) {
-                    $this->add_section_menu($format, $course, $subsection, true);
-                }
-            }
-            */
+            // Subsections are not listed: they are displayed inside their parent section.
         }
         $select = new url_select(
             urls: $this->sectionmenu,

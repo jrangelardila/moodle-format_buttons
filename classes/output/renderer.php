@@ -35,7 +35,7 @@ class renderer extends core_section_renderer
 {
 
     /**
-     * Course update section
+     * Renders a section again after a change made in the course editor.
      *
      * @param course_format $format
      * @param section_info $section
