@@ -41,6 +41,6 @@ defined('MOODLE_INTERNAL') || die();
 
 $plugin->component = 'format_buttons';
 $plugin->release = '4.5';
-$plugin->version = 2025110406;
+$plugin->version = 2025111700;
 $plugin->requires = 2024100707;
 $plugin->maturity = MATURITY_STABLE;
