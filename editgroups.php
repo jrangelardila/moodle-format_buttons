@@ -122,10 +122,10 @@ $formdata = [
 for ($i = 1; $i <= $maxgroups; $i++) {
     $formdata['group_sections' . $i]  = $course->{'group_sections' . $i}  ?? 0;
     $formdata['group_title' . $i]     = $course->{'group_title' . $i}     ?? '';
-    $formdata['group_colorfont' . $i] = format_buttons_normalize_color(
-                                            $course->{'group_colorfont' . $i} ?? '',
-                                            'fontcolor',
-                                            '#ffffff'
+    $formdata['group_bgcolor' . $i] = format_buttons_normalize_color(
+                                            $course->{'group_bgcolor' . $i} ?? '',
+                                            'bgcolor',
+                                            '#0f6cbf'
                                         );
 }
 $mform->set_data($formdata);
@@ -147,7 +147,7 @@ if ($mform->is_cancelled()) {
     for ($i = 1; $i <= $maxgroups; $i++) {
         $options['group_sections' . $i]  = (int)  ($data->{'group_sections' . $i}  ?? 0);
         $options['group_title' . $i]     = clean_param($data->{'group_title' . $i}     ?? '', PARAM_TEXT);
-        $options['group_colorfont' . $i] = clean_param($data->{'group_colorfont' . $i} ?? '', PARAM_TEXT);
+        $options['group_bgcolor' . $i] = clean_param($data->{'group_bgcolor' . $i} ?? '', PARAM_TEXT);
     }
     $format->update_course_format_options($options);
     redirect(

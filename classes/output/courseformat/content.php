@@ -259,7 +259,8 @@ class content extends content_base
                     $obj->title = $course->{$title};
 
                     $color = "group_bgcolor" . ($i + 1);
-                    $obj->bgcolor = $course->{$color} != '' ? $course->{$color} : $course->bgcolor ;
+                    // Empty means "no group colour": the button keeps the course/site background colour.
+                    $obj->bgcolor = (string) ($course->{$color} ?? '');
 
                     $atribute_sections[$i + 1] = $obj;
                 }
@@ -283,7 +284,9 @@ class content extends content_base
                     $count++;
                     if ($total_count_group >= $count) continue;
                     $count_first_btn_section++;
-                    $section->bgcolor = $atribute_section->bgcolor != "" ? $atribute_section->bgcolor : $section->bgcolor;
+                    if ($atribute_section->bgcolor !== '') {
+                        $section->bgcolor = $atribute_section->bgcolor;
+                    }
                     $position = $reset_numbering ? ($count - $total_count_group) : $count;
                     $section->namesection = $num_sections == 1 ? "..." : $this->get_namesection_for_btn($position, $course);
                     if ($atribute_section->title != "" && $count_first_btn_section == 1) {

@@ -286,7 +286,7 @@ class format_buttons extends core_courseformat\base
 
                 $courseformatoptionsedit['group_bgcolor' . ($i + 1)] = array(
                     'label' => get_string('color_gruping', 'format_buttons', $i + 1),
-                    'help' => 'colorfont',
+                    'help' => 'bgcolor',
                     'help_component' => 'format_buttons',
                     'element_type' => 'text',
                 );

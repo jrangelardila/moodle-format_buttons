@@ -144,10 +144,10 @@ class editgroups_form extends \moodleform {
                 $mform->setType('group_title' . $i, PARAM_TEXT);
                 $mform->addHelpButton('group_title' . $i, 'title_gruping', 'format_buttons');
 
-                $mform->addElement('format_buttons_colourpicker', 'group_colorfont' . $i,
+                $mform->addElement('format_buttons_colourpicker', 'group_bgcolor' . $i,
                     get_string('color_gruping', 'format_buttons', $i));
-                $mform->setType('group_colorfont' . $i, PARAM_TEXT);
-                $mform->addHelpButton('group_colorfont' . $i, 'colorfont', 'format_buttons');
+                $mform->setType('group_bgcolor' . $i, PARAM_TEXT);
+                $mform->addHelpButton('group_bgcolor' . $i, 'bgcolor', 'format_buttons');
             }
         }
 
@@ -168,7 +168,7 @@ class editgroups_form extends \moodleform {
 
         $colorfields = ['colorfont', 'bgcolor', 'fontcolor_selected', 'bgcolor_selected'];
         for ($i = 1; $i <= $maxgroups; $i++) {
-            $colorfields[] = 'group_colorfont' . $i;
+            $colorfields[] = 'group_bgcolor' . $i;
         }
 
         foreach ($colorfields as $field) {
