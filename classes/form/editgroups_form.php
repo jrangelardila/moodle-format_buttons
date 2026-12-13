@@ -94,6 +94,15 @@ class editgroups_form extends \moodleform {
         $mform->setType('selectoption', PARAM_TEXT);
         $mform->addHelpButton('selectoption', 'selectoption', 'format_buttons');
 
+        $mform->addElement('select', 'selectbuttonalignment',
+            get_string('selectbuttonalignment', 'format_buttons'), [
+                'start'  => get_string('selectbuttonalignmentleft', 'format_buttons'),
+                'center' => get_string('selectbuttonalignmentcenter', 'format_buttons'),
+                'end'    => get_string('selectbuttonalignmentright', 'format_buttons'),
+            ]);
+        $mform->setType('selectbuttonalignment', PARAM_ALPHA);
+        $mform->addHelpButton('selectbuttonalignment', 'selectbuttonalignment', 'format_buttons');
+
         $mform->addElement('header', 'header_display',
             get_string('display_options', 'format_buttons'));
         $mform->setExpanded('header_display');

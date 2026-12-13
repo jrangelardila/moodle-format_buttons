@@ -209,6 +209,7 @@ class format_buttons extends core_courseformat\base
             'help' => 'selectbuttonalignment',
             'help_component' => 'format_buttons',
             'element_type' => 'select',
+            'type' => PARAM_ALPHA,
             'default' => $opt,
             'element_attributes' => array(
                 array(

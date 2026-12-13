@@ -176,7 +176,14 @@ class content extends content_base
         $course->colorfont = $course->colorfont != "" ? $course->colorfont : get_config('format_buttons', 'fontcolor');
         $course->bgcolor_selected = $course->bgcolor_selected != "" ? $course->bgcolor_selected : get_config('format_buttons', 'bgcolor_selected');
         $course->fontcolor_selected = $course->fontcolor_selected != "" ? $course->fontcolor_selected : get_config('format_buttons', 'fontcolor_selected');;
-        $course->selectbuttonalignment = $course->selectbuttonalignment != "" ? $course->selectbuttonalignment : get_config('format_buttons', 'selectbuttonalignment');;
+        $alignment = (string) ($course->selectbuttonalignment ?? '');
+        if ($alignment === '') {
+            $alignment = (string) get_config('format_buttons', 'selectbuttonalignment');
+        }
+        if (!in_array($alignment, ['start', 'center', 'end'], true)) {
+            $alignment = 'start';
+        }
+        $course->selectbuttonalignment = $alignment;
 
         $data = (object)[
             'title' => $format->page_title(),

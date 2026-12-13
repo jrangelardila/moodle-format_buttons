@@ -10,7 +10,7 @@
 {{! Mandatory the content/section block. }}
     {{$ core_courseformat/local/content/section }}
         {{^section}}
-        <div style="display: flex; flex-direction: row; justify-content: {{{alignmentmenu}}};">
+        <div style="display: flex; flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: {{alignmentmenu}};">
             {{#all_sections}}
                 {{#body}}
                     <b class="text-black">{{{text_section}}}</b>

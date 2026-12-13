@@ -115,6 +115,9 @@ $formdata = [
                                 ),
     'selectform'             => $course->selectform             ?? 'rounded',
     'selectoption'           => $course->selectoption           ?? 'number',
+    'selectbuttonalignment'  => ($course->selectbuttonalignment ?? '') !== ''
+                                    ? $course->selectbuttonalignment
+                                    : (get_config('format_buttons', 'selectbuttonalignment') ?: 'start'),
     'title_section_view'     => $course->title_section_view     ?? '0',
     'section_zero_ubication' => $course->section_zero_ubication ?? '0',
     'group_numbering_reset'  => $course->group_numbering_reset  ?? '1',
@@ -140,6 +143,9 @@ if ($mform->is_cancelled()) {
         'bgcolor_selected'       => clean_param($data->bgcolor_selected       ?? '', PARAM_TEXT),
         'selectform'             => clean_param($data->selectform             ?? 'rounded', PARAM_TEXT),
         'selectoption'           => clean_param($data->selectoption           ?? 'number', PARAM_TEXT),
+        'selectbuttonalignment'  => in_array($data->selectbuttonalignment ?? '', ['start', 'center', 'end'], true)
+                                        ? $data->selectbuttonalignment
+                                        : 'start',
         'title_section_view'     => (int) ($data->title_section_view     ?? 0),
         'section_zero_ubication' => (int) ($data->section_zero_ubication ?? 0),
         'group_numbering_reset'  => (int) ($data->group_numbering_reset  ?? 1),
