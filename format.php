@@ -15,7 +15,7 @@
 // along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
 
 /**
- * Plugin version and other meta-data are defined here.
+ * Buttons course format: displays the course page.
  *
  * @package     format_buttons
  * @copyright   2023 Jhon Rangel <jrangelardila@gmail.com>
@@ -34,14 +34,19 @@ $context = context_course::instance($course->id);
 
 // Add any extra logic here.
 
-// Make sure section 0 is created.
-course_create_sections_if_missing($course, 0);
+// Make sure sections 0 and 1 exist: this format shows one button per section, so a course with
+// only section 0 would have no buttons. Creating sections resets the course caches, so take a
+// fresh format instance in that case.
+if (course_create_sections_if_missing($course, [0, 1])) {
+    $format = core_courseformat\base::instance($course->id);
+    $course = $format->get_course();
+}
 
 $renderer = $format->get_renderer($PAGE);
 
 // Setup the format base instance.
 if (!empty($displaysection)) {
-    $format->set_section_number($displaysection);
+    $format->set_sectionnum($displaysection);
 }
 // Output course content.
 $outputclass = $format->get_output_classname('content');

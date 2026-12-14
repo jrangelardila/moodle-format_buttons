@@ -15,7 +15,7 @@
 // along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
 
 /**
- * Code to be executed after the plugin's database scheme has been installed is defined here.
+ * Code to be executed after the plugin is installed.
  *
  * @package     format_buttons
  * @category    upgrade

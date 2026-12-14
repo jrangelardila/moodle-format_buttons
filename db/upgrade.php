@@ -60,5 +60,22 @@ function xmldb_format_buttons_upgrade($oldversion) {
         upgrade_plugin_savepoint(true, 2025110406, 'format', 'buttons');
     }
 
+    if ($oldversion < 2026120700) {
+        // The site default of the numbering setting was 'option1', which is not one of its choices:
+        // replace it, and any course that saved it, with 'number' (what 'option1' displayed).
+        if (get_config('format_buttons', 'selectoption') === 'option1') {
+            set_config('selectoption', 'number', 'format_buttons');
+        }
+        $DB->set_field_select(
+            'course_format_options',
+            'value',
+            'number',
+            'format = :format AND name = :name AND ' . $DB->sql_compare_text('value') . ' = ' . $DB->sql_compare_text(':value'),
+            ['format' => 'buttons', 'name' => 'selectoption', 'value' => 'option1']
+        );
+
+        upgrade_plugin_savepoint(true, 2026120700, 'format', 'buttons');
+    }
+
     return true;
 }

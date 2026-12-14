@@ -15,10 +15,9 @@
 // along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
 
 /**
- * Code to be executed after the plugin's database scheme has been installed is defined here.
+ * Section output of the Buttons course format.
  *
  * @package     format_buttons
- * @category    upgrade
  * @copyright   2023 Jhon Rangel <jrangelardila@gmail.com>
  * @license     https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
@@ -31,9 +30,22 @@ use renderer_base;
 use section_info;
 use stdClass;
 
+/**
+ * Course section, with the section title option of this format.
+ *
+ * @package     format_buttons
+ * @copyright   2023 Jhon Rangel <jrangelardila@gmail.com>
+ * @license     https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
 class section extends section_base
 {
 
+    /**
+     * Constructor.
+     *
+     * @param course_format $format
+     * @param section_info $section
+     */
     public function __construct(course_format $format, section_info $section)
     {
         parent::__construct($format, $section);
@@ -50,6 +62,12 @@ class section extends section_base
         return 'format_buttons/local/content/section';
     }
 
+    /**
+     * Export the section data for the template.
+     *
+     * @param renderer_base $output
+     * @return stdClass
+     */
     public function export_for_template(renderer_base $output): stdClass
     {
         global $PAGE;
@@ -79,7 +97,7 @@ class section extends section_base
             'highlightedlabel' => $format->get_section_highlighted_name(),
             'sitehome' => $course->id == SITEID,
             'editing' => $PAGE->user_is_editing(),
-            //propios
+            // Options of this format.
             'title_section' => $title_section_view,
             'title' => get_section_name($course, $section)
         ];
@@ -96,8 +114,9 @@ class section extends section_base
     }
 
     /**
+     * Get the section number.
+     *
      * @return int
-     * Número de la sección
      */
     public function get_section_number()
     {

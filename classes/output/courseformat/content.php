@@ -15,10 +15,9 @@
 // along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
 
 /**
- * Code to be executed after the plugin's database scheme has been installed is defined here.
+ * Course content output of the Buttons course format: the buttons bar and the selected section.
  *
  * @package     format_buttons
- * @category    upgrade
  * @copyright   2023 Jhon Rangel <jrangelardila@gmail.com>
  * @license     https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
@@ -30,17 +29,23 @@ use context_course;
 use context_system;
 use core_courseformat\output\local\content as content_base;
 use course_modinfo;
-use Matrix\Exception;
 use moodle_url;
 use stdClass;
 use TypeError;
 
+/**
+ * Course content: section 0, the buttons bar and the selected section.
+ *
+ * @package     format_buttons
+ * @copyright   2023 Jhon Rangel <jrangelardila@gmail.com>
+ * @license     https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
 class content extends content_base
 {
     var $currentsection;
 
     /**
-     * Nombre de la plantilla
+     * Get the name of the template to use for this output.
      *
      * @param \renderer_base $renderer
      * @return string
@@ -51,7 +56,7 @@ class content extends content_base
     }
 
     /**
-     * Retornar la plantilla
+     * Export the data for the template: the buttons and the sections to display.
      *
      * @param \renderer_base $output
      * @return \stdClass
@@ -65,19 +70,13 @@ class content extends content_base
         $format = $this->format;
         $course = $format->get_course();
 
-        if (sizeof($format->get_sections()) == 1) {
-            redirect(new moodle_url('/course/changenumsections.php',
-                [
-                    'courseid' => $course->id,
-                    'insertsection' => 0,
-                    'sesskey' => sesskey(),
-                ]));
-        }
+        // Resolve the section to show once: requested, remembered or first visible.
+        // Never redirect from here: course/view.php has already printed the page header.
+        $this->currentsection = $this->resolve_current_section($format->get_modinfo(), $course);
 
         $array_sections = array();
 
         $all_sections = $DB->get_records('course_sections', array('course' => $course->id), "section");
-        $section_prev = self::get_last_section_access($course->id);
         foreach ($all_sections as $section) {
             $info = new \stdClass();
             if ($section->section != 0 && !$course->section_zero_ubication) {
@@ -90,10 +89,10 @@ class content extends content_base
                 'id' => $course->id,
                 'expandsection' => $section->section
             ));
-            $url->set_anchor("section-$section->section");
+            $url->set_anchor('format-buttons-nav');
             $info->url = $url->out();
             $info->namesection = $section->section;
-            //Filter capacibility, and fixed the disabled sections for the teacher
+            // Hidden sections: disabled for students, greyed out but usable for teachers.
             $isteacher = is_siteadmin() || has_capability('moodle/course:update', context_course::instance($course->id));
             if ($section->visible == 0) {
                 $info->cssclass = "font-italic";
@@ -104,48 +103,20 @@ class content extends content_base
             $array_sections[] = $info;
         }
 
-        $section_select = self::get_param_for_url(
-            ['expandsection' => null,
-                'section' => null,
-            ]);
-
-        if (sizeof($all_sections) - 1 < ($section_select)) {
-            $url = new moodle_url("/course/view.php", array('id' => $course->id, 'expandsection' => 0));
-            self::save_last_section_access($course->id, null);
-            redirect($url);
-        }
-
-        if (sizeof($all_sections) - 1 < ($section_prev)) {
-            $url = new moodle_url("/course/view.php", array('id' => $course->id, 'expandsection' => 0));
-            self::save_last_section_access($course->id, null);
-            redirect($url);
-        }
-
-        if ($section_select != "") {
-            if ($section_select == "0" && !$course->section_zero_ubication) {
-                if (isset($array_sections[1])) {
-                    $array_sections[1]->selected = true;
-                    self::save_last_section_access($course->id, 1);
-                }
-            } else {
-                $array_sections[$section_select]->selected = true;
-                self::save_last_section_access($course->id, $section_select);
-            }
-        } else {
-            $section = self::get_last_section_access($course->id);
-            if ($section && isset($array_sections[$section])) {
-                $array_sections[$section]->selected = true;
-            }
+        if (isset($array_sections[$this->currentsection])) {
+            $array_sections[$this->currentsection]->selected = true;
         }
 
         $sections = $this->export_sections($output);
-        if (!$course->section_zero_ubication) {
+        // Section 0 is printed above the buttons: flag it so the template does not print the buttons there.
+        // If it is the only exported section, leave it unflagged so the buttons are still printed.
+        if (!$course->section_zero_ubication && count($sections) > 1) {
             $sections[0]->section = 1;
         }
 
         switch ($course->selectoption) {
             case "number";
-                //Si es number se deja por defecto
+                // Numbers: keep the section numbers.
                 break;
             case 'leter_lowercase':
                 $array_sections = $this->leter_lowercase($array_sections);
@@ -157,7 +128,7 @@ class content extends content_base
                 $array_sections = $this->roman_numbers($array_sections);
                 break;
             default:
-                //Si no hay opción se deja por defecto
+                // Unknown option: keep the section numbers.
                 break;
         }
 
@@ -245,7 +216,7 @@ class content extends content_base
     }
 
     /**
-     * Agrupar las secciones, de acuerdo a la configuración
+     * Group the buttons as configured: group title, colour and numbering.
      *
      * @param $array_sections
      * @param $course
@@ -309,19 +280,20 @@ class content extends content_base
     }
 
     /**
-     * Retornar el namesection, para  una sección, solo funciona al formar los grupos
+     * Get the label of a button inside a group, using the course numbering option.
      * @param $count
      * @param $course
      * @return mixed|string
      */
     public function get_namesection_for_btn($count, $course)
     {
+        $letters = '';
         switch ($course->selectoption) {
             case "number";
-                //Si es number se deja por defecto
+                // Numbers: keep the section numbers.
                 break;
             case 'leter_lowercase':
-                $count--; //Se debe restar uno
+                $count--; // Letters are 0-based: 1 => a.
                 do {
                     $letters = chr(($count % 26) + ord('a')) . $letters;
                     $count = intval($count / 26) - 1;
@@ -331,7 +303,7 @@ class content extends content_base
                 $count = $letters;
                 break;
             case 'leter_uppercase':
-                $count--; //Se debe restar uno
+                $count--; // Letters are 0-based: 1 => a.
                 do {
                     $letters = chr(($count % 26) + ord('A')) . $letters;
                     $count = intval($count / 26) - 1;
@@ -344,14 +316,14 @@ class content extends content_base
                 $count = $this->get_numbers_in_roman()[$count];
                 break;
             default:
-                //Si no hay opción se deja por defecto
+                // Unknown option: keep the section numbers.
                 break;
         }
         return $count;
     }
 
     /**
-     * Exportar las secciones, de acuerdo a la necesidad
+     * Export the sections to display: section 0 (unless it is a button) and the current section.
      *
      * @param \renderer_base $output
      * @return array
@@ -373,22 +345,8 @@ class content extends content_base
         $stealthsections = [];
         $numsections = $format->get_last_section_number();
 
-        //Sección solicitada
-        $section_select = self::get_param_for_url(
-            array('expandsection' => null,
-                'section' => null,
-            ));
-
-        if (!$section_select) {
-            $last = self::get_last_section_access($course->id);
-            if ($last) {
-                $this->currentsection = $last;
-                $section_select = $last;
-            } else {
-                $this->currentsection = $course->section_zero_ubication ? 0 : 1;
-            }
-        } else {
-            $this->currentsection = $section_select;
+        if ($this->currentsection === null) {
+            $this->currentsection = $this->resolve_current_section($modinfo, $course);
         }
 
         foreach ($this->get_sections_to_display($modinfo) as $thissection) {
@@ -402,19 +360,14 @@ class content extends content_base
             $sectionnum = $section->get_section_number();
 
             if ($course->section_zero_ubication) {
-                if ($this->currentsection != $sectionnum) {
+                // Section 0 is one more button: show only the current section.
+                if ($sectionnum != $this->currentsection) {
                     continue;
                 }
-
             } else {
-                if (!$this->currentsection) {
-                    if ($sectionnum > 1) {
-                        continue;
-                    }
-                } else {
-                    if ($sectionnum != 0 and $sectionnum != $section_select) {
-                        continue;
-                    }
+                // Section 0 is always shown, followed by the current section.
+                if ($sectionnum != 0 && $sectionnum != $this->currentsection) {
+                    continue;
                 }
                 if ($sectionnum === 0 && $firstsectionastab) {
                     continue;
@@ -445,7 +398,7 @@ class content extends content_base
     }
 
     /**
-     * Retornar los parametros de la url
+     * Get the requested section from the first URL parameter that is set, or from course/section.php.
      *
      * @param $params_need
      * @return mixed|string
@@ -475,7 +428,7 @@ class content extends content_base
     }
 
     /**
-     * Guardar la ultima sección a que se accedio
+     * Remember the last section the user opened in the course.
      * @param $courseid
      * @param $section
      * @return void
@@ -488,7 +441,7 @@ class content extends content_base
     }
 
     /**
-     * Retornar la última sección del usuario
+     * Get the last section the user opened in the course, or null if there is none.
      * @param $courseid
      * @return array|bool|float|int|mixed|\stdClass|string
      * @throws \coding_exception
@@ -499,14 +452,66 @@ class content extends content_base
 
         $cache = cache::make('format_buttons', 'user_last_section');
         $section = $cache->get($USER->id . '_' . $courseid);
-        if (!$section) {
-            $section = 1;
+        if ($section === false || $section === null || $section === '') {
+            return null;
         }
-        return $section;
+        return (int) $section;
     }
 
     /**
-     * Reescribiendo la función
+     * Section to display: the requested one, else the remembered one, else the first visible one.
+     *
+     * A section is only used if it exists and the current user can see it, so a hidden, deleted or
+     * out of range section never leaves the page without buttons.
+     *
+     * @param course_modinfo $modinfo
+     * @param stdClass $course
+     * @return int
+     */
+    protected function resolve_current_section(\course_modinfo $modinfo, stdClass $course): int
+    {
+        $first = !empty($course->section_zero_ubication) ? 0 : 1;
+        $last = $this->format->get_last_section_number();
+
+        $isvalid = function ($num) use ($modinfo, $first, $last): bool {
+            if ($num === null || $num < $first || $num > $last) {
+                return false;
+            }
+            $info = $modinfo->get_section_info($num);
+            return $info && $this->format->is_section_visible($info);
+        };
+
+        $requested = self::get_param_for_url(['expandsection' => null, 'section' => null]);
+        if ($requested !== null) {
+            $requested = (int) $requested;
+            if ($requested === 0 && $first === 1) {
+                // Section 0 is not a button: its link opens the first section.
+                $requested = 1;
+            }
+            if ($isvalid($requested)) {
+                self::save_last_section_access($course->id, $requested);
+                return $requested;
+            }
+        }
+
+        $remembered = self::get_last_section_access($course->id);
+        if ($isvalid($remembered)) {
+            return $remembered;
+        }
+        if ($remembered !== null) {
+            self::save_last_section_access($course->id, null);
+        }
+
+        for ($num = $first; $num <= $last; $num++) {
+            if ($isvalid($num)) {
+                return $num;
+            }
+        }
+        return $first;
+    }
+
+    /**
+     * Get the sections to display: section 0 and the current section.
      *
      * @param course_modinfo $modinfo
      * @return array|\core_courseformat\output\local\section_info[]
@@ -514,26 +519,18 @@ class content extends content_base
      */
     protected function get_sections_to_display(\course_modinfo $modinfo): array
     {
-        if (method_exists($this->format, 'get_sectionnum')) {
-            // For Moodle 4.4 and above.
-            $singlesection = $this->format->get_sectionnum() ?? 0;
-        } else {
-            // Backward compatibility for Moodle 4.3 and below.
-            $singlesection = $this->format->get_section_number();
+        if ($this->currentsection === null) {
+            $this->currentsection = $this->resolve_current_section($modinfo, $this->format->get_course());
         }
-
-        if ($singlesection) {
-            return [
-                $modinfo->get_section_info(0),
-                $modinfo->get_section_info($singlesection),
-            ];
+        $sections = [$modinfo->get_section_info(0)];
+        if ($this->currentsection && ($current = $modinfo->get_section_info($this->currentsection))) {
+            $sections[] = $current;
         }
-
-        return $modinfo->get_section_info_all();
+        return $sections;
     }
 
     /**
-     * Retornar las secciones, cuando se seleecione la opción de letras mayusculas
+     * Label the buttons with lowercase letters: a, b, ..., z, aa, ab...
      *
      * @param array $array_sections
      * @return array
@@ -555,7 +552,7 @@ class content extends content_base
     }
 
     /**
-     * Retornar letras en minuscula, segun se requiera
+     * Convert a 0-based number to letters starting at the given character: 0 => a, 26 => aa.
      *
      * @param $num
      * @param $baseChar
@@ -575,7 +572,7 @@ class content extends content_base
 
 
     /**
-     * Retornar las secciones, cuando se seleecione la opción de letras mayusculas
+     * Label the buttons with uppercase letters: A, B, ..., Z, AA, AB...
      *
      * @param array $array_sections
      * @return array
@@ -596,7 +593,7 @@ class content extends content_base
     }
 
     /**
-     * Convertir el parametro a letra segun se requiera
+     * Convert a 0-based number to uppercase letters: 0 => A, 26 => AA.
      *
      * @param $num
      * @return string
@@ -615,7 +612,7 @@ class content extends content_base
 
 
     /**
-     * Array con los números romanos
+     * Get the Roman numerals from 1 to 100, indexed by number.
      *
      * @return string[]
      */
@@ -641,7 +638,7 @@ class content extends content_base
     }
 
     /**
-     * Retornar cuando se indique la opción de números romanos
+     * Label the buttons with Roman numerals.
      *
      * @param array $array_sections
      * @return array
@@ -664,7 +661,7 @@ class content extends content_base
     }
 
     /**
-     * Retornar la imagen
+     * Get an image from the plugin settings file area as a data URI, or '' if the file does not exist.
      *
      * @param $filearea
      * @param $file_name
@@ -684,6 +681,11 @@ class content extends content_base
             'filepath' => '/',
             'filename' => $file_name
         ));
+
+        if (!$file_verified) {
+            // The setting points to a file that no longer exists.
+            return "";
+        }
 
         $fs = get_file_storage();
 

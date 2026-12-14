@@ -69,8 +69,8 @@ class format_buttons_colourpicker extends MoodleQuickForm_text {
         $spanid = $id . '_hex';
 
         return '
-<div class="d-inline-flex align-items-center gap-2">
-    <input type="color"
+<div class="d-inline-flex align-items-center">
+    <input type="color" class="mr-2"
            id="' . $id . '"
            name="' . $name . '"
            value="' . $value . '"

@@ -1,16 +1,38 @@
 {{!
-  Include the core content template.
-  This is the top template for a course.
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template format_buttons/local/content
+
+    Course content: section 0, the buttons bar and the selected section.
+    Extends core_courseformat/local/content.
+
+    @package     format_buttons
+    @copyright   2023 Jhon Rangel <jrangelardila@gmail.com>
+    @license     https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
 }}
 {{< core_courseformat/local/content }}
 {{!
     Add any general structure blocks override here.
 }}
 
-{{! Mandatory the content/section block. }}
+{{! The content/section block is mandatory. }}
     {{$ core_courseformat/local/content/section }}
         {{^section}}
-        <div style="display: flex; flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: {{alignmentmenu}};">
+        <div id="format-buttons-nav" style="display: flex; flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: {{alignmentmenu}};">
             {{#all_sections}}
                 {{#body}}
                     <b class="text-black">{{{text_section}}}</b>
@@ -54,15 +76,15 @@
     {{$ core_courseformat/local/content/bulkedittools}}
     {{/ core_courseformat/local/content/bulkedittools}}
 
-    <div class="d-flex align-items-center gap-3 mt-4">
-        <a href="{{{url_add_section}}}" class="btn btn-primary d-flex align-items-center gap-2">
-            <i class="fa-solid fa-plus" aria-hidden="true"></i>
+    <div class="d-flex flex-wrap align-items-center mt-4">
+        <a href="{{{url_add_section}}}" class="btn btn-primary d-flex align-items-center mr-3">
+            <i class="fa-solid fa-plus mr-2" aria-hidden="true"></i>
             {{#str}} addsections, format_buttons {{/str}}
         </a>
         {{#editgroupsurl}}
-        <div class="vr"></div>
-        <a href="{{{editgroupsurl}}}" class="btn btn-outline-secondary d-flex align-items-center gap-2">
-            <i class="fa-solid fa-layer-group" aria-hidden="true"></i>
+        <div class="border-left align-self-stretch mr-3" aria-hidden="true"></div>
+        <a href="{{{editgroupsurl}}}" class="btn btn-outline-secondary d-flex align-items-center">
+            <i class="fa-solid fa-layer-group mr-2" aria-hidden="true"></i>
             {{#str}} manage_groups, format_buttons {{/str}}
         </a>
         {{/editgroupsurl}}
