@@ -26,7 +26,7 @@ defined('MOODLE_INTERNAL') || die();
 
 $plugin->component = 'format_buttons';
 $plugin->release = '4.5 latest';
-$plugin->version = 2026120700;
+$plugin->version = 2026121300;
 $plugin->requires = 2024100707;
 $plugin->supported = [405, 405]; // Moodle 4.5 only.
 $plugin->maturity = MATURITY_STABLE;
